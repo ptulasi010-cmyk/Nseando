@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <link rel="manifest" href="/manifest.json" />
   <title>Nifty 200 & Options Paper Desk v7.2.0 (PAPER_ONLY)</title>
   <style>
@@ -25,7 +25,14 @@
     .status { font-size: 0.85rem; color: #94a3b8; margin-bottom: 10px; }
     svg { width: 100%; max-height: 220px; background: #0f172a; border-radius: 8px; border: 1px solid #334155; }
   </style>
-</head>
+<style id="mobile-safe-area-patch">
+body{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom))}
+body.cap-native{padding-top:max(36px,env(safe-area-inset-top));padding-bottom:max(48px,env(safe-area-inset-bottom))}
+#live-screener-panel{margin:16px 0;padding:14px;border-radius:12px;background:#121b2a;border:1px solid #263449}
+#live-screener-panel .scr-btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#live-screener-panel button{padding:8px 12px;border-radius:8px;border:1px solid #334a6b;background:#1c2c44;color:#e2e8f0;font-size:13px}
+#scr-out{background:#0b111c;color:#cbd5e1;padding:10px;border-radius:8px;font-size:12px;overflow-x:auto;max-height:280px;white-space:pre-wrap}
+</style></head>
 <body>
   <h2>Nifty 200 & Sensibull-Style Options Desk v7.2.0 (PAPER_ONLY)</h2>
   <div class="grid">
@@ -246,12 +253,13 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        const data = await res.json();
-        document.getElementById('sb-max-p').textContent = `₹${data.max_profit_inr}`;
-        document.getElementById('sb-max-l').textContent = `₹${data.max_loss_inr}`;
-        document.getElementById('sb-be').textContent = (data.breakevens || []).join(' / ') || 'None';
-        const g = data.greeks || {};
-        document.getElementById('sb-greeks').textContent = `Δ ${g.delta} | Θ ₹${g.theta_per_day}/d | ν ₹${g.vega_per_1pct_iv}`;
+        const data = await res.json().catch(()=>({}));
+if(!res.ok){const st=document.getElementById('api-status');if(st)st.textContent=`Analyze failed (HTTP ${res.status}): ${data.detail||'Check token'}`;['sb-max-p','sb-max-l','sb-be'].forEach(i=>document.getElementById(i).textContent='—');document.getElementById('sb-greeks').textContent='Δ — | Θ — | v —';return;}
+document.getElementById('sb-max-p').textContent=data.max_profit_inr!=null?`₹${data.max_profit_inr}`:'—';
+document.getElementById('sb-max-l').textContent=data.max_loss_inr!=null?`₹${data.max_loss_inr}`:'—';
+document.getElementById('sb-be').textContent=(data.breakevens||[]).join(' / ')||'None';
+const g=data.greeks||{};
+document.getElementById('sb-greeks').textContent=`Δ ${g.delta??'—'} | Θ ₹${g.theta_per_day??'—'}/d | v ₹${g.vega_per_1pct_iv??'—'}`;
         document.getElementById('sb-legs').innerHTML = (data.legs || []).map(l => `
           <tr>
             <td class="${l.action === 'BUY' ? 'pos' : 'neg'}">${l.action}</td>
@@ -264,8 +272,7 @@
         `).join('');
         renderPayoffSvg(data.payoff_curve || []);
         renderBasis(data);
-        renderPayoffTable(data.payoff_table || []);
-      } catch (e) {}
+        renderPayoffTable(data.payoff_table||[]);}catch(e){const s=document.getElementById('api-status');if(s)s.textContent='Analyze err: '+(e.message||e);}
     }
 
     function esc(v) {
@@ -353,10 +360,11 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        const data = await res.json();
-        document.getElementById('api-status').textContent =
-          `Paper Basket Status: ${data.status || res.status} • Options Quota: ${data.quota?.options_used ?? '?'}/${data.quota?.options_cap ?? 7}`;
-      } catch (e) {}
+        const data = await res.json().catch(()=>({}));
+if(!res.ok){document.getElementById('api-status').textContent=`Paper Execute failed (HTTP ${res.status}): ${data.detail||'Check token/quota'}`;return;}
+document.getElementById('api-status').textContent=`Paper Basket Status: ${data.status||res.status} • Options Quota: ${data.quota?.options_used??'?'}/${data.quota?.options_cap??8}`;
+if(typeof refreshPaperDesk==='function'){await refreshPaperDesk();}
+}catch(e){const s=document.getElementById('api-status');if(s)s.textContent='Paper Execute err: '+(e.message||e);}
     }
 
     async function refreshPaperDesk() {
@@ -490,5 +498,26 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
 </script>
-</body>
+<section id="live-screener-panel"><h3>Live Screener &amp; Movers (PAPER_ONLY)</h3>
+<div class="scr-btns">
+<button type="button" onclick="runScr('/api/v7/screener/pipeline')">Pipeline</button>
+<button type="button" onclick="runScr('/api/v7/screener/bullish-3-to-6')">Bullish 3-6%</button>
+<button type="button" onclick="runScr('/api/v7/screener/bearish-3-to-6')">Bearish 3-6%</button>
+<button type="button" onclick="runScr('/api/v7/screener/alpha')">Alpha</button>
+<button type="button" onclick="runScr('/api/v5/scanner/movers-3-to-6')">Movers 3-6%</button>
+</div>
+<div id="scr-summary" style="font-size:12px;color:#94a3b8;margin-bottom:6px">Tap a button to load live output.</div>
+<pre id="scr-out">No scan loaded yet.</pre></section>
+<script id="screener-patch-js">
+if(window.Capacitor||location.protocol==='capacitor:'||location.hostname==='localhost')document.body.classList.add('cap-native');
+async function runScr(path){
+const sum=document.getElementById('scr-summary'),out=document.getElementById('scr-out');
+sum.textContent='Loading '+path+'...';
+try{const r=await apiFetch(path),d=await r.json().catch(()=>({}));
+if(!r.ok){sum.textContent=`HTTP ${r.status}: ${d.detail||'Check token'}`;out.textContent=JSON.stringify(d,null,2);return;}
+const sc=d.scanned??'-',b=Array.isArray(d.bullish)?d.bullish.length:(Array.isArray(d.band_candidates)?d.band_candidates.length:0),a=Array.isArray(d.bearish)?d.bearish.length:(Array.isArray(d.alpha_candidates)?d.alpha_candidates.length:0);
+sum.textContent=`${path} • HTTP 200 • scanned=${sc} • set1=${b} • set2=${a}`+(sc===0||(b===0&&a===0)?' (empty/market closed)':'');
+out.textContent=JSON.stringify(d,null,2).slice(0,4000);
+}catch(e){sum.textContent='Err: '+(e.message||e);out.textContent='';}}
+</script></body>
 </html>
