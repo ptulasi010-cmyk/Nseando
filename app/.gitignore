@@ -1,0 +1,28 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+
+# Environments & secrets
+.env
+.venv/
+venv/
+ENV/
+
+# Local SQLite databases, backups, PIDs & runtime data
+*.db
+*.sqlite
+*.sqlite3
+*.pid
+data/
+backups/
+lifecycle_state.json
+*_state.json
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>Nifty 200 & Options Paper Desk v7.2.0 (PAPER_ONLY)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 16px; background: #0f172a; color: #f8fafc; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 12px; }
+    .card strong { color: #94a3b8; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .card .val { font-size: 1.15rem; font-weight: 700; margin-top: 4px; color: #38bdf8; }
+    .panel { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; margin-top: 16px; overflow-x: auto; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+    select, input, button { background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 7px 10px; font-size: 0.9rem; }
+    button { background: #0284c7; border-color: #0284c7; font-weight: 600; cursor: pointer; }
+    button:hover { background: #0369a1; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.86rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #334155; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    .strike-col { text-align: center !important; font-weight: 700; background: #0f172a; color: #fbbf24; }
+    .pos { color: #4ade80; }
+    .neg { color: #f87171; }
+    .status { font-size: 0.85rem; color: #94a3b8; margin-bottom: 10px; }
+    svg { width: 100%; max-height: 220px; background: #0f172a; border-radius: 8px; border: 1px solid #334155; }
+  </style>
+</head>
+<body>
+  <h2>Nifty 200 & Sensibull-Style Options Desk v7.2.0 (PAPER_ONLY)</h2>
+  <div class="grid">
+    <div class="card"><strong>Virtual Capital</strong><div class="val">₹1,00,00,000.00</div></div>
+    <div class="card"><strong>Daily Trade Cap</strong><div class="val" id="quota-val">15/day Compulsory (I:5 / S:2 / O:8 Buy)</div></div>
+    <div class="card"><strong>Chain PCR / Max Pain</strong><div class="val" id="pcr-mp-val">PCR 1.32 • MP 24600</div></div>
+    <div class="card"><strong>Options STT (Apr 2026)</strong><div class="val">0.15% Sell Side</div></div>
+  </div>
+  <div class="status" id="api-status">Syncing with /api/v5/strategies and /api/v5/paper-trades/quotas...</div>
+
+  <details class="panel" id="conn-panel" style="margin-top:8px;">
+    <summary style="cursor:pointer;font-weight:700;color:#38bdf8;">Android / Server Connection Settings</summary>
+    <div class="controls" style="margin-top:10px;">
+      <label>API Server URL:
+        <input id="cfg-api-base" type="text" placeholder="http://127.0.0.1:8000 or https://your-node.ts.net" size="34" />
+      </label>
+      <label>Admin Token:
+        <input id="cfg-admin-token" type="password" placeholder="PAPER_ADMIN_TOKEN (kept in memory)" size="24" />
+      </label>
+      <button type="button" onclick="saveAndTestConnection()">Save &amp; Test</button>
+      <button type="button" onclick="setTermuxLocalUrl()" style="background:#334155;border-color:#475569;">Termux Local</button>
+      <button type="button" onclick="clearSavedApiBase()" style="background:#334155;border-color:#475569;">Auto</button>
+    </div>
+    <div class="status" id="conn-status">Active API Base: auto</div>
+  </details>
+
+  <div class="panel">
+    <h3>Sensibull-Style Multi-Leg Strategy Builder & Payoff Simulator</h3>
+    <div class="controls">
+      <label>Underlying:
+        <select id="sb-underlying">
+          <option value="NIFTY">NIFTY (Lot 65)</option>
+          <option value="BANKNIFTY">BANKNIFTY (Lot 30)</option>
+        </select>
+      </label>
+      <label>Preset:
+        <select id="sb-preset">
+          <option value="LONG_STRADDLE">Long Straddle (Option Buying)</option>
+          <option value="IRON_CONDOR">Iron Condor (Analysis Only)</option>
+          <option value="BULL_CALL_SPREAD">Bull Call Spread</option>
+          <option value="BEAR_PUT_SPREAD">Bear Put Spread</option>
+          <option value="LONG_STRADDLE">Long Straddle</option>
+          <option value="SHORT_STRADDLE">Short Straddle</option>
+          <option value="CALL_RATIO_SPREAD">1x2 Call Ratio Spread</option>
+          <option value="JADE_LIZARD">Jade Lizard</option>
+        </select>
+      </label>
+      <label>Spot: <input id="sb-spot" type="text" value="24500.00" size="9" /></label>
+      <label>DTE: <input id="sb-dte" type="text" value="2.0" size="4" /></label>
+      <label>Lots: <input id="sb-lots" type="number" value="1" min="1" max="50" style="width:60px" /></label>
+      <button type="button" onclick="runStrategyBuilder()">Simulate Payoff & Greeks</button>
+      <button type="button" onclick="paperExecuteStrategy()">Paper Execute Basket</button>
+    </div>
+    <div class="grid" id="sb-metrics">
+      <div class="card"><strong>Max Profit</strong><div class="val pos" id="sb-max-p">—</div></div>
+      <div class="card"><strong>Max Loss</strong><div class="val neg" id="sb-max-l">—</div></div>
+      <div class="card"><strong>Breakevens</strong><div class="val" id="sb-be">—</div></div>
+      <div class="card"><strong>Net Greeks (Δ / Θ / ν)</strong><div class="val" id="sb-greeks">—</div></div>
+      <div class="card"><strong>Chance of profit at expiry (model)</strong><div class="val" id="sb-pop">—</div><div style="font-size:11px;color:#94a3b8;">Risk-neutral estimate from IV. Not a forecast.</div></div>
+      <div class="card"><strong>Price basis</strong><div class="val" id="sb-basis">—</div><div id="sb-basis-note" style="font-size:11px;color:#94a3b8;"></div></div>
+    </div>
+    <svg id="payoff-svg" viewBox="0 0 640 200" preserveAspectRatio="none"></svg>
+    <table>
+      <thead><tr><th>Action</th><th>Type</th><th>Strike</th><th>Lots</th><th>Premium (₹)</th><th>IV %</th></tr></thead>
+      <tbody id="sb-legs"></tbody>
+    </table>
+    <table style="margin-top:10px;">
+      <thead><tr><th>Spot move</th><th>Spot at expiry</th><th>Net P&amp;L at expiry (₹, after charges)</th></tr></thead>
+      <tbody id="sb-payoff"></tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin:0 0 8px 0;">OI and IV Profile (real snapshot only)</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <button type="button" onclick="loadOiProfile()">Load OI profile</button>
+      <label>Spot: <input id="ivp-spot" type="text" value="24500.00" size="9" /></label>
+      <button type="button" onclick="loadIvProfile()">Load IV profile</button>
+    </div>
+    <div id="profile-status" style="font-size:12px;color:#94a3b8;margin-bottom:8px;"></div>
+    <div class="grid" id="profile-cards"></div>
+    <table><tbody id="profile-rows"></tbody></table>
+  </div>
+
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+      <h3 style="margin:0;">Option Chain (OI, Chg OI, IV & Bid/Ask)</h3>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <select id="chain-underlying-select" style="padding:4px 8px;border-radius:6px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;">
+          <option value="NIFTY">NIFTY</option>
+          <option value="BANKNIFTY">BANKNIFTY</option>
+        </select>
+        <input type="file" id="chain-csv-file" accept=".csv,text/csv" style="font-size:12px;color:#cbd5e1;" />
+        <button type="button" onclick="uploadChainCsv()" style="padding:5px 10px;border-radius:6px;background:#2563eb;color:#fff;border:none;cursor:pointer;font-size:12px;">Upload CSV</button>
+        <span id="chain-upload-status" style="font-size:12px;color:#94a3b8;"></span>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>CE OI</th><th>CE Chg</th><th>CE IV</th><th>CE Bid/Ask</th>
+          <th class="strike-col">STRIKE</th>
+          <th>PE Bid/Ask</th><th>PE IV</th><th>PE Chg</th><th>PE OI</th>
+        </tr>
+      </thead>
+      <tbody id="chain-rows"></tbody>
+    </table>
+  </div>
+
+
+  <div class="panel">
+    <h3>Premarket News Scan, Compulsory 5I/2S/8O-Buy Execution &amp; Day-End Reasoning</h3>
+    <p style="font-size:12px;color:#94a3b8;margin-top:0;">
+      Compulsory Daily Plan: <strong>5 Intraday</strong> + <strong>2 Swing</strong> + <strong>8 Option Buying</strong> (15/day, PAPER_ONLY).
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Section</th>
+          <th>Type / Bucket</th>
+          <th>Strategy</th>
+          <th>Execution &amp; Day-End Reasoning</th>
+        </tr>
+      </thead>
+      <tbody id="daily-workflow-rows">
+        <tr><td>Premarket News Scan</td><td>NEWS_CATALYST</td><td>NEWS_STOCK_SCANNER</td><td>Run POST /api/v7/news/stock-picks (07:00–09:00 IST) for NIFTY 200 bias &amp; sector catalysts.</td></tr>
+        <tr><td>Intraday Quota (5 Trades)</td><td>INTRADAY (5/5)</td><td>KULLAMAGI_ORB / AZIZ_VWAP_RECLAIM</td><td>1:2–1:7 R:R with ATR stops &amp; 15:30 IST square-off logged via /api/v7/daily-workflow-report.</td></tr>
+        <tr><td>Swing Quota (2 Trades)</td><td>SWING (2/2)</td><td>SWING_20EMA_TREND / ALPHA_I_LEADERSHIP</td><td>Multi-day trend/breakout positions sized within sector &amp; gross caps.</td></tr>
+        <tr><td>Option Buying Quota (8 Trades)</td><td>OPTIONS_BUY (8/8)</td><td>INDEX_ORB_CE/PE &amp; LONG_STRADDLE</td><td>Strict BUY-only option legs (-30% SL / +60% TGT) with net NSE charges &amp; EOD reasoning.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h3>Registered Nifty 200 & Index Strategies</h3>
+    <table>
+      <thead><tr><th>Strategy</th><th>Bucket</th><th>R:R / Exit Rule</th></tr></thead>
+      <tbody id="strat-rows">
+        <tr><td>KULLAMAGI_ORB</td><td>INTRADAY</td><td>1:2 – 1:7</td></tr>
+        <tr><td>ALPHA_I_LEADERSHIP</td><td>SWING</td><td>1:2 – 1:7</td></tr>
+        <tr><td>INDEX_ORB_CE_OPTION</td><td>OPTIONS</td><td>-30% SL / +60% TGT</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    // Admin token: sent on every API call. Kept in sessionStorage for this browser tab only.
+    function adminHeaders(extra) {
+      const h = Object.assign({}, extra || {});
+      window.__adminToken = window.__adminToken || '';
+      const t = window.__adminToken;
+      if (t) h['X-Admin-Token'] = t;
+      return h;
+    }
+    // Where the API lives. Served by FastAPI, a relative path is correct and this stays ''.
+    // Bundled into an APK, the page loads from capacitor://localhost and a relative /api/...
+    // would hit the WebView itself, so fall back to the on-device server (or a configured one).
+    function apiBase() {
+      const configured = window.__NODE709_API_BASE ||
+        (window.localStorage && localStorage.getItem('node709_api_base')) || '';
+      if (configured) return String(configured).replace(/\/+$/, '');
+      const host = location.hostname;
+      const bundled = location.protocol === 'capacitor:' || location.protocol === 'file:' ||
+        host === 'localhost' || host === '127.0.0.1' || host === '';
+      if (!bundled) return '';
+      // Already talking to the server directly (server.url mode): same origin, no prefix.
+      if (location.port === '8000' && (host === '127.0.0.1' || host === 'localhost')) return '';
+      return 'http://127.0.0.1:8000';
+    }
+
+    async function apiFetch(url, opts) {
+      const o = Object.assign({}, opts || {});
+      o.headers = adminHeaders(o.headers);
+      const target = /^https?:/i.test(url) ? url : apiBase() + url;
+      let res = await fetch(target, o);
+      if (res.status === 401) {
+        const t = window.prompt('Enter the admin token from your .env (PAPER_ADMIN_TOKEN):');
+        if (t) {
+          window.__adminToken = t.trim();
+          o.headers = adminHeaders(o.headers);
+          res = await fetch(target, o);
+        }
+      }
+      return res;
+    }
+
+    function renderPayoffSvg(curve) {
+      const svg = document.getElementById('payoff-svg');
+      if (!curve || !curve.length) { svg.innerHTML = ''; return; }
+      const vals = curve.map(p => parseFloat(p.net_pnl_inr));
+      const minV = Math.min(...vals, -1000);
+      const maxV = Math.max(...vals, 1000);
+      const span = (maxV - minV) || 1;
+      const w = 640, h = 200, pad = 20;
+      const zeroY = pad + ((maxV - 0) / span) * (h - 2 * pad);
+      const pts = curve.map((p, idx) => {
+        const x = pad + (idx / Math.max(1, curve.length - 1)) * (w - 2 * pad);
+        const y = pad + ((maxV - parseFloat(p.net_pnl_inr)) / span) * (h - 2 * pad);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      svg.innerHTML = `
+        <line x1="${pad}" y1="${zeroY.toFixed(1)}" x2="${w - pad}" y2="${zeroY.toFixed(1)}" stroke="#64748b" stroke-dasharray="4 4" />
+        <polyline fill="none" stroke="#38bdf8" stroke-width="3" points="${pts}" />
+      `;
+    }
+
+    async function runStrategyBuilder() {
+      const payload = {
+        underlying: document.getElementById('sb-underlying').value,
+        preset: document.getElementById('sb-preset').value,
+        spot_price: document.getElementById('sb-spot').value,
+        days_to_expiry: document.getElementById('sb-dte').value,
+        lots: parseInt(document.getElementById('sb-lots').value || '1', 10)
+      };
+      try {
+        const res = await apiFetch('/api/v5/options/strategy-builder/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        document.getElementById('sb-max-p').textContent = `₹${data.max_profit_inr}`;
+        document.getElementById('sb-max-l').textContent = `₹${data.max_loss_inr}`;
+        document.getElementById('sb-be').textContent = (data.breakevens || []).join(' / ') || 'None';
+        const g = data.greeks || {};
+        document.getElementById('sb-greeks').textContent = `Δ ${g.delta} | Θ ₹${g.theta_per_day}/d | ν ₹${g.vega_per_1pct_iv}`;
+        document.getElementById('sb-legs').innerHTML = (data.legs || []).map(l => `
+          <tr>
+            <td class="${l.action === 'BUY' ? 'pos' : 'neg'}">${l.action}</td>
+            <td>${l.option_type}</td>
+            <td>${l.strike}</td>
+            <td>${l.lots}</td>
+            <td>₹${l.premium}</td>
+            <td>${l.iv_pct}%</td>
+          </tr>
+        `).join('');
+        renderPayoffSvg(data.payoff_curve || []);
+        renderBasis(data);
+        renderPayoffTable(data.payoff_table || []);
+      } catch (e) {}
+    }
+
+    function esc(v) {
+      return String(v === null || v === undefined ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    const BASIS_LABEL = {
+      CHAIN: 'Market chain quotes',
+      SAMPLE_CHAIN: 'SAMPLE data, not market prices',
+      BSM_MODEL: 'Model prices (Black-Scholes), not quotes',
+      USER_INPUT: 'Premiums you entered',
+      MIXED: 'Mixed sources',
+      UNKNOWN: 'Unknown'
+    };
+
+    function renderBasis(data) {
+      const basis = data.pricing_basis || 'UNKNOWN';
+      const el = document.getElementById('sb-basis');
+      el.textContent = BASIS_LABEL[basis] || basis;
+      el.className = 'val ' + (basis === 'CHAIN' || basis === 'USER_INPUT' ? 'pos' : 'neg');
+      document.getElementById('sb-basis-note').textContent =
+        basis === 'CHAIN' || basis === 'USER_INPUT'
+          ? 'Premiums come from a quote source you control.'
+          : 'Do not read these payoffs as tradable prices.';
+      const pop = data.probability_of_profit || {};
+      document.getElementById('sb-pop').textContent =
+        pop.pop === undefined ? '—' : `${(Number(pop.pop) * 100).toFixed(1)}%`;
+    }
+
+    function renderPayoffTable(rows) {
+      document.getElementById('sb-payoff').innerHTML = rows.map(r => {
+        const v = Number(r.expiry_pnl_inr);
+        return `<tr><td>${esc(r.move_pct)}%</td><td>${esc(r.spot)}</td>` +
+          `<td class="${v >= 0 ? 'pos' : 'neg'}">${esc(r.expiry_pnl_inr)}</td></tr>`;
+      }).join('');
+    }
+
+    async function loadOiProfile() {
+      const und = document.getElementById('sb-underlying').value;
+      const st = document.getElementById('profile-status');
+      const res = await apiFetch(`/api/v5/options/chain/${encodeURIComponent(und)}/oi-profile`);
+      if (!res.ok) { st.textContent = 'No real chain snapshot loaded for ' + und + '. Upload a chain CSV or run the Angel One fetcher.'; return; }
+      const d = await res.json();
+      st.textContent = `Source: ${d.data_source}`;
+      document.getElementById('profile-cards').innerHTML = `
+        <div class="card"><strong>Support (put OI)</strong><div class="val pos">${esc(d.support_strike_by_put_oi)}</div></div>
+        <div class="card"><strong>Resistance (call OI)</strong><div class="val neg">${esc(d.resistance_strike_by_call_oi)}</div></div>
+        <div class="card"><strong>PCR (OI)</strong><div class="val">${esc(d.pcr_oi)}</div></div>
+        <div class="card"><strong>Max pain</strong><div class="val">${esc(d.max_pain_strike)}</div></div>`;
+      document.getElementById('profile-rows').innerHTML = (d.strikes || []).map(r => `
+        <tr><td>${esc(r.ce_oi)}</td><td>${esc(r.ce_change_oi)}</td><td class="strike-col">${esc(r.strike)}</td>
+        <td>${esc(r.pe_change_oi)}</td><td>${esc(r.pe_oi)}</td></tr>`).join('');
+    }
+
+    async function loadIvProfile() {
+      const und = document.getElementById('sb-underlying').value;
+      const spot = document.getElementById('ivp-spot').value;
+      const st = document.getElementById('profile-status');
+      const res = await apiFetch(`/api/v5/options/chain/${encodeURIComponent(und)}/iv-profile?spot=${encodeURIComponent(spot)}`);
+      if (!res.ok) { st.textContent = 'No real chain snapshot loaded for ' + und + '. Upload a chain CSV or run the Angel One fetcher.'; return; }
+      const d = await res.json();
+      st.textContent = `Source: ${d.data_source}. IV percentile needs stored history and is not shown.`;
+      document.getElementById('profile-cards').innerHTML = `
+        <div class="card"><strong>ATM strike</strong><div class="val">${esc(d.atm_strike)}</div></div>
+        <div class="card"><strong>ATM IV %</strong><div class="val">${esc(d.atm_iv_pct)}</div></div>
+        <div class="card"><strong>Skew (OTM put IV − OTM call IV, pts)</strong><div class="val">${esc(d.skew_otm_put_minus_otm_call_iv_pts)}</div></div>`;
+      document.getElementById('profile-rows').innerHTML = (d.strikes || []).map(r => `
+        <tr><td>${esc(r.strike)}</td><td>${esc(r.ce_iv_pct)}%</td><td>${esc(r.pe_iv_pct)}%</td></tr>`).join('');
+    }
+
+
+    async function paperExecuteStrategy() {
+      const payload = {
+        underlying: document.getElementById('sb-underlying').value,
+        preset: document.getElementById('sb-preset').value,
+        spot_price: document.getElementById('sb-spot').value,
+        days_to_expiry: document.getElementById('sb-dte').value,
+        lots: parseInt(document.getElementById('sb-lots').value || '1', 10)
+      };
+      try {
+        const res = await apiFetch('/api/v5/options/strategy-builder/paper-execute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        document.getElementById('api-status').textContent =
+          `Paper Basket Status: ${data.status || res.status} • Options Quota: ${data.quota?.options_used ?? '?'}/${data.quota?.options_cap ?? 7}`;
+      } catch (e) {}
+    }
+
+    async function refreshPaperDesk() {
+      try {
+        const [sRes, qRes, cRes] = await Promise.all([
+          apiFetch('/api/v5/strategies'),
+          apiFetch('/api/v5/paper-trades/quotas'),
+          apiFetch('/api/v5/options/chain/NIFTY?spot=24500.00')
+        ]);
+        const sData = await sRes.json();
+        const qData = await qRes.json();
+        const cData = await cRes.json();
+        const q = qData.quota || {};
+        document.getElementById('quota-val').textContent =
+          `${q.total_used ?? 0}/${q.total_cap ?? 15} (I:${q.intraday_used ?? 0}/${q.intraday_cap ?? 5} S:${q.swing_used ?? 0}/${q.swing_cap ?? 2} O:${q.options_used ?? 0}/${q.options_cap ?? 8})`;
+        if (cData.analytics) {
+          document.getElementById('pcr-mp-val').textContent =
+            `PCR ${esc(cData.analytics.pcr_oi)} • MP ${esc(cData.analytics.max_pain_strike)}` +
+            ` (${esc(cData.data_source || 'UNKNOWN')})`;
+        }
+        if (Array.isArray(cData.chain)) {
+          document.getElementById('chain-rows').innerHTML = cData.chain.map(r => `
+            <tr>
+              <td>${r.ce_oi}</td><td>${r.ce_change_oi}</td><td>${r.ce_iv_pct}%</td><td>${r.ce_bid} / ${r.ce_ask}</td>
+              <td class="strike-col">${r.strike}</td>
+              <td>${r.pe_bid} / ${r.pe_ask}</td><td>${r.pe_iv_pct}%</td><td>${r.pe_change_oi}</td><td>${r.pe_oi}</td>
+            </tr>
+          `).join('');
+        }
+        if (Array.isArray(sData.strategies) && sData.strategies.length) {
+          const tbody = document.getElementById('strat-rows');
+          tbody.innerHTML = sData.strategies.map(st => {
+            const rr = st.bucket === 'OPTIONS' ? '-30% SL / +60% TGT' : '1:2 – 1:7';
+            return `<tr><td>${st.id}</td><td>${st.bucket}</td><td>${rr}</td></tr>`;
+          }).join('');
+        }
+        document.getElementById('api-status').textContent =
+          `Mode: ${sData.mode || 'PAPER_ONLY'} • Strategies: ${sData.count ?? 0} • Chain: ${cData.data_source || 'CSV'}`;
+      } catch (err) {
+        document.getElementById('api-status').textContent = 'Offline / Static preview mode (PAPER_ONLY)';
+      }
+      runStrategyBuilder();
+    }
+
+    async function uploadChainCsv() {
+      const fileInput = document.getElementById('chain-csv-file');
+      const statusEl = document.getElementById('chain-upload-status');
+      const underlying = document.getElementById('chain-underlying-select').value || 'NIFTY';
+      if (!fileInput || !fileInput.files || !fileInput.files.length) {
+        statusEl.textContent = 'Select a .csv file first';
+        return;
+      }
+      try {
+        const csvText = await fileInput.files[0].text();
+        statusEl.textContent = 'Uploading...';
+        const res = await apiFetch(`/api/v5/options/chain/${underlying}/upload-csv`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ csv_content: csvText, source_tag: 'FRONTEND_CSV_UPLOAD' })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          statusEl.textContent = data.detail || 'Upload failed';
+          return;
+        }
+        statusEl.textContent = `Loaded ${data.rows_loaded} strikes (${data.underlying})`;
+        await refreshPaperDesk();
+      } catch (err) {
+        statusEl.textContent = 'Offline / API unavailable';
+      }
+    }
+
+
+    function syncConnectionUi() {
+      const baseInput = document.getElementById('cfg-api-base');
+      const statusEl = document.getElementById('conn-status');
+      let saved = '';
+      try { saved = (window.localStorage && localStorage.getItem('node709_api_base')) || ''; } catch (e) {}
+      if (baseInput) baseInput.value = saved;
+      if (statusEl) statusEl.textContent = `Active API Base: ${apiBase() || '(same origin)'}`;
+    }
+
+    function setTermuxLocalUrl() {
+      const baseInput = document.getElementById('cfg-api-base');
+      if (baseInput) baseInput.value = 'http://127.0.0.1:8000';
+      saveAndTestConnection();
+    }
+
+    function clearSavedApiBase() {
+      try { if (window.localStorage) localStorage.removeItem('node709_api_base'); } catch (e) {}
+      const baseInput = document.getElementById('cfg-api-base');
+      if (baseInput) baseInput.value = '';
+      syncConnectionUi();
+      refreshPaperDesk();
+    }
+
+    async function saveAndTestConnection() {
+      const baseInput = document.getElementById('cfg-api-base');
+      const tokInput = document.getElementById('cfg-admin-token');
+      const statusEl = document.getElementById('conn-status');
+      const rawUrl = baseInput ? baseInput.value.trim().replace(/\/+$/, '') : '';
+      try {
+        if (window.localStorage) {
+          if (rawUrl) localStorage.setItem('node709_api_base', rawUrl);
+          else localStorage.removeItem('node709_api_base');
+        }
+      } catch (e) {}
+      if (tokInput && tokInput.value.trim()) {
+        window.__adminToken = tokInput.value.trim();
+      }
+      if (statusEl) statusEl.textContent = `Testing ${apiBase() || '(same origin)'}...`;
+      try {
+        const res = await apiFetch('/api/v5/strategies');
+        if (!res.ok) {
+          if (statusEl) statusEl.textContent = `Server responded HTTP ${res.status} (${apiBase() || 'same origin'})`;
+          return;
+        }
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Connected • ${data.mode || 'PAPER_ONLY'} • ${data.count ?? 0} strategies (${apiBase() || 'same origin'})`;
+        await refreshPaperDesk();
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Unreachable: ${apiBase() || '(same origin)'} — start uvicorn or check URL/CORS`;
+      }
+    }
+
+    syncConnectionUi();
+    refreshPaperDesk();
+  </script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

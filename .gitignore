@@ -1,6 +1,41 @@
+# Runtime data must never be committed or zipped.
+# The application creates these on first run; shipping them leaks paper-trade history
+# (and once shipped a synthetic OPEN position into a release).
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.pid
+data/
+logs/
+backups/
+lifecycle_state.json
+*_state.json
+
+# Environments & secrets
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
 .config/
 .ssh/
 .cache/
 .termux/
 .gitconfig
 .bash_history
+storage/

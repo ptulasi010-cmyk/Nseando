@@ -1,0 +1,47 @@
+version: '3.9'
+
+services:
+  nifty200-paper-trader:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nifty200-paper-trader
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      PAPER_ONLY: "true"
+      PYTHONUNBUFFERED: "1"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run
+
+  # Optional: Postgres for production data persistence
+  # postgres:
+  #   image: postgres:16-alpine
+  #   container_name: nifty200-postgres
+  #   environment:
+  #     POSTGRES_DB: nifty200
+  #     POSTGRES_USER: papertrader
+  #     POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   restart: unless-stopped
+
+# volumes:
+#   postgres_data:

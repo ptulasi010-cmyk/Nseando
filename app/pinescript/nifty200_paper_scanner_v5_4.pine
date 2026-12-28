@@ -1,0 +1,18 @@
+//@version=6
+indicator("Nifty 200 Paper Scanner v5.4", overlay=true)
+id_orb      = "KULLAMAGI_ORB"
+id_adx      = "RASCHKE_ADX_PULLBACK"
+id_mr25     = "KOTEGAWA_25MA_MR"
+id_vwap     = "AZIZ_VWAP_RECLAIM"
+id_breadth  = "SCHWARTZ_BREADTH_MOMENTUM"
+id_alpha    = "BAND_BULL_3TO6_V1"
+id_block    = "VWAP_BREAKDOWN_SHORT_V1"
+vwap_val = ta.vwap(hlc3)
+atr14 = ta.atr(14)
+atr_pct = (atr14 / close) * 100.0
+rvol = volume / ta.sma(volume, 20)
+cond_block = rvol >= 1.6 and close >= vwap_val and close > open
+plot(vwap_val, title="VWAP", color=color.orange)
+if cond_block
+    payload = '{"bucket":"INTRADAY","strategy_id":"' + id_block + '","symbol":"' + syminfo.ticker + '","side":"BUY","entry_price":"' + str.tostring(close, "#.00") + '","stop_price":"' + str.tostring(close - atr14, "#.00") + '","atr_pct":"' + str.tostring(atr_pct, "#.00") + '","data_source":"TRADINGVIEW_PINESCRIPT_V6"}'
+    alert(payload, alert.freq_once_per_bar_close)

@@ -1,0 +1,220 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                                                                              ║
+║          🎮 NIFTY 200 PAPER TRADER - TELEGRAM & TRADING CONTROLS             ║
+║                         QUICK REFERENCE CARD                                 ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+
+📱 TELEGRAM SETUP (5 minutes)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. Create Bot:
+   Search @BotFather in Telegram → /newbot → Copy TOKEN
+
+2. Get Chat ID:
+   Message your bot → Visit: https://api.telegram.org/botTOKEN/getUpdates
+   Look for: "id": YOUR_CHAT_ID
+
+3. Configure:
+   Add to .env:
+   TELEGRAM_BOT_TOKEN=YOUR_BOT_TOKEN
+   TELEGRAM_CHAT_ID=YOUR_CHAT_ID
+
+4. Test:
+   python3 trading_controller.py status
+
+
+🎮 CONTROL TRADING - 3 METHODS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+METHOD 1 - Python CLI (Easiest):
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+cd app/
+python3 trading_controller.py status       # Show status
+python3 trading_controller.py pause        # Pause trading
+python3 trading_controller.py resume       # Resume trading
+python3 trading_controller.py stop         # Stop (end of day)
+python3 trading_controller.py monitor      # Monitor 24/7
+python3 trading_controller.py alert "msg"  # Send alert
+
+METHOD 2 - Bash Commands (Quick):
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+source trading_commands.sh
+status_report                      # Full report
+pause_trading "reason"             # Pause
+resume_trading "reason"            # Resume
+monitor_quotas 60                  # Monitor every 60s
+send_alert "🎯 message"            # Telegram alert
+
+METHOD 3 - Direct API (Programmatic):
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+curl http://127.0.0.1:8000/api/v5/lifecycle/state \
+  -H "X-Admin-Token: TOKEN"
+
+curl -X POST http://127.0.0.1:8000/api/v5/lifecycle/transition \
+  -H "X-Admin-Token: TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"new_state": "paused", "reason": "reason"}'
+
+
+📊 CHECK STATUS & QUOTAS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Via Python:
+  python3 trading_controller.py status
+
+Via Bash:
+  source trading_commands.sh && check_quotas
+
+Via curl:
+  curl http://127.0.0.1:8000/api/v5/paper-trades/quotas \
+    -H "X-Admin-Token: TOKEN" | jq .
+
+Expected Output:
+  ✓ Daily Quotas: Intraday (n/5), Swing (n/3), Options (n/8)
+  ✓ P&L: Daily profit/loss
+  ✓ Drawdown: Max loss percentage
+  ✓ Status: Can Trade (yes/no)
+
+
+⚠️ TRADING STATES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✅ ACTIVE        Trading enabled, ready for trades
+⏸️  PAUSED        Manually paused, can resume
+🔒 LOCKED        Auto-paused (quota exhausted, loss limit)
+🛑 STOPPED       End of session
+
+
+🌐 WEB DASHBOARD
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Open: http://127.0.0.1:8000/
+Enter: 32-character PAPER_ADMIN_TOKEN
+Features:
+  • View all open trades
+  • Close positions manually
+  • Pause/Resume trading
+  • Real-time P&L
+  • Quota tracking
+  • Strategy stats
+
+
+🔐 SECURE YOUR TOKENS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✓ Store in .env file (not version control)
+✓ Never share: Bot Token, Chat ID, Admin Token
+✓ Restrict to localhost in development
+✓ Use HTTPS in production
+✓ Whitelist trusted IPs only
+
+
+📋 DAILY TRADING LIMITS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Type       | Daily Cap | Min Gap
+-----------|-----------|----------
+Intraday   |     5     | 15 mins
+Swing      |     3     |  1 hour
+Options    |     8     |  5 mins
+-----------|-----------|----------
+TOTAL      |    16     |   ---
+
+Additional Constraints:
+  • Max Loss: -25% (₹25,00,000)
+  • Sector Cap: 25%
+  • Options Only: NIFTY, BANKNIFTY, FINNIFTY
+
+
+📱 TELEGRAM ALERTS RECEIVED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✓ Trade Entry: Symbol, strategy, entry price, SL, targets
+✓ Trade Exit: Entry/exit prices, P&L, duration
+✓ Options Entry: Contract, premium, IV, spread
+✓ System: Paused, Resumed, Stopped, Loss Limit Hit
+✓ Custom: Any message you send programmatically
+
+
+🚀 AUTOMATION EXAMPLES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Pause on Loss Limit:
+  if [[ $(curl -s .../quotas | jq .max_drawdown_pct) < -25 ]]; then
+    python3 trading_controller.py pause "Loss limit hit"
+  fi
+
+Resume at Market Open (crontab):
+  15 9 * * 1-5 python3 trading_controller.py resume "Market open"
+
+Stop at Market Close (crontab):
+  30 15 * * 1-5 python3 trading_controller.py stop "Market close"
+
+
+✅ VERIFICATION CHECKLIST
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+□ TELEGRAM_BOT_TOKEN set in .env
+□ TELEGRAM_CHAT_ID set in .env
+□ Test message received in Telegram
+□ Application running on port 8000
+□ Dashboard accessible at http://127.0.0.1:8000/
+□ Admin token accepted (no 401 errors)
+□ All quotas showing correctly
+□ Strategies listed in /api/v5/strategies
+□ At least one test pause/resume successful
+
+
+📚 DOCUMENTATION FILES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📄 TELEGRAM_ALERTS_SETUP.md         Complete Telegram setup guide
+📄 TRADING_CONTROLS_GUIDE.md        Full trading controls documentation
+📄 QUICK_TELEGRAM_REFERENCE.txt     This file (quick reference)
+
+🐍 trading_controller.py            Python CLI tool
+🔧 trading_commands.sh              Bash helper commands
+
+
+🆘 TROUBLESHOOTING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+No Telegram alerts?
+  → Check .env has TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID
+  → Test: python3 trading_controller.py status
+  → Verify bot is not blocked in Telegram
+
+Can't pause trading?
+  → Verify PAPER_ADMIN_TOKEN is correct
+  → Check API running: curl http://127.0.0.1:8000/
+  → Ensure trading is in ACTIVE state
+
+Quotas not updating?
+  → Restart app: docker-compose restart paper-trader
+  → Verify trades executing
+  → Check database: sqlite3 nifty200_paper.db
+
+API returning 401 Unauthorized?
+  → Check admin token in .env
+  → Verify no extra spaces/newlines
+  → Test: echo $PAPER_ADMIN_TOKEN (should show 32 chars)
+
+
+🎯 NEXT STEPS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. Complete Telegram setup (5 mins)
+2. Test all 3 control methods
+3. Run status_report to verify everything
+4. Try pause/resume sequence
+5. Set up daily cron jobs (optional)
+6. Start paper trading with real strategies
+
+
+════════════════════════════════════════════════════════════════════════════════
+Version: Nifty 200 Paper Trader v7.0.9
+Last Updated: 2026-12-02
+Features: ✅ Telegram Alerts | ✅ Trading Controls | ✅ Dashboard | ✅ API
+════════════════════════════════════════════════════════════════════════════════

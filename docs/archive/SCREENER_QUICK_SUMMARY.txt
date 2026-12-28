@@ -1,0 +1,170 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                     NIFTY 200 STOCK SCREENER SYSTEM                          ║
+║                            All 5 Screeners Explained                         ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+🎯 SCREENER #1: 19 STRATEGIES SCREENER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+├─ Checks 19 different trading strategies
+├─ Examples: EMA Stack, VWAP Reclaim, Gap & Go, RSI Breakout, etc.
+├─ Returns: Which strategies match each stock
+└─ Output: Symbol + Top Strategy + All matching strategies
+
+   INFY → Matched: EMA_STACK_CONTINUATION ✓, AZIZ_VWAP ✓, RSI_RANGE ✓
+
+
+📈 SCREENER #2: BULLISH/BEARISH BAND SCREENER (±3-6%)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+├─ Finds stocks moving +3% to +6% (Bullish) or -3% to -6% (Bearish)
+├─ From: Previous Close OR Session Open (09:15 AM)
+├─ Needs: RVOL > 2.0x (high volume confirmation)
+└─ Output: Symbol + % Change + Current Price + Volume
+
+   RELIANCE → +4.2% (₹3050) | Vol: 25M ✓ BULLISH_3_TO_6
+   TCS     → -3.8% (₹4400) | Vol: 12M ✓ BEARISH_3_TO_6
+
+
+🔐 SCREENER #3: ALPHA GATE (BLOCK DEAL ABSORPTION)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+├─ Identifies institutional block deals
+├─ Checks if market cleanly absorbed the stake
+├─ Entry condition:
+│   ├─ Time > 09:30 IST
+│   ├─ Stake cleared cleanly
+│   ├─ LTP > Block Price > ORB 15M > VWAP
+│   └─ RVOL > 2.0
+├─ If ALL pass → ALLOW_TRADE = ✓ BUY
+└─ If fail → WAIT (not ready)
+
+   INFY Block at ₹2800 → LTP ₹2815 > Block > ORB > VWAP ✓ CLEAN ABSORPTION
+
+
+📰 SCREENER #4: NEWS STOCK SCANNER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+├─ Scans Global: Yahoo Finance, CNBC, Bloomberg
+├─ Scans Local: Moneycontrol, Economic Times, NSE RSS
+├─ Matches: Keywords → NIFTY 200 Symbols + Sectors
+├─ Scores: Catalyst potential (0-100 points)
+│   ├─ +10: Bullish keywords (breakout, surge, approval)
+│   ├─ -10: Bearish keywords (selloff, crash, weak)
+│   └─ +20: Big events (earnings, IPO, acquisition)
+└─ Output: Symbol + Score + Headline + Source
+
+   TCS → Score 42.5 → "Q2 earnings beat estimates by 12%" → Economic Times
+
+
+📊 SCREENER #5: 90-DAY BACKTEST RATINGS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+├─ Runs all 19 strategies through 90 days of history
+├─ Calculates:
+│   ├─ Total trades in 90 days
+│   ├─ Win rate % (Winning / Total trades)
+│   ├─ Profit factor (Profit / Loss)
+│   └─ Consistency (Day 1-30 vs 60-90)
+├─ Rates:
+│   ├─ ⭐⭐⭐⭐⭐ EXCELLENT: > 65% win rate + 2.0 profit factor
+│   ├─ ⭐⭐⭐⭐  VERY GOOD: > 55% win rate + 1.5 profit factor
+│   ├─ ⭐⭐⭐    GOOD:      > 45% win rate + 1.0 profit factor
+│   └─ ⭐       POOR:      < 35% win rate
+└─ Output: Strategy + Total trades + Win % + Profit factor + Rating
+
+   EMA_STACK + INFY → 23 trades | 65.2% win | 2.15 profit factor | ⭐⭐⭐⭐⭐
+
+
+🎯 UNIFIED SELECTOR (MASTER SCREENER - COMBINES ALL 5)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+   Input Candles → 19 Strategies Filter → Band Screener Filter → Alpha Gate Filter
+                                           ↓
+                        News Scanner → 90D Rating Filter → Composite Score & Rank
+
+
+FILTERING OPTIONS:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Option A: AGGRESSIVE (All filters ON - Highest confidence)
+├─ require_band_screener: true (only ±3-6% movers)
+├─ require_alpha_gate: true (only block deal absorption)
+├─ require_news: true (must have news catalyst)
+├─ min_90d_win_rate: 0.65 (excellent only)
+└─ Result: 2-5 TOP PICKS with maximum setup quality
+
+Option B: MODERATE (Strategic filters - Good balance)
+├─ require_band_screener: false
+├─ require_alpha_gate: true
+├─ require_news: false
+├─ min_90d_win_rate: 0.50
+└─ Result: 10 PICKS with solid analysis
+
+Option C: CONSERVATIVE (Strategy + backtest - More opportunities)
+├─ require_band_screener: false
+├─ require_alpha_gate: false
+├─ require_news: false
+├─ min_90d_win_rate: 0.45
+└─ Result: 15-20 PICKS with proven history
+
+
+COMPOSITE SCORING:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Each candidate gets a score (0-100):
+├─ 19 Strategies match: +base score
+├─ Band screener hit: +15 points
+├─ Alpha gate pass: +20 points
+├─ News catalyst: +news_score
+├─ 90D backtest: +rating_score
+└─ FINAL SCORE: Composite of all filters
+
+Top N candidates ranked by composite score and returned with full reasoning.
+
+
+API USAGE:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Get bullish 3-6% movers
+curl -X GET "http://127.0.0.1:8000/api/v7/screener/bullish-3-to-6?notify=true"
+
+# Get all candidates (unified selector)
+curl -X POST "http://127.0.0.1:8000/api/v7/stocks/unified-select" \
+  -d '{"candles_by_symbol": {...}, "require_alpha_gate": true}'
+
+# Get 90-day strategy ratings
+curl -X GET "http://127.0.0.1:8000/api/v7/strategies/90d-win-loss-rating"
+
+# Scan news-driven picks
+curl -X POST "http://127.0.0.1:8000/api/v7/news/stock-picks" \
+  -d '{"min_score": 15.00, "notify_telegram": true}'
+
+
+TELEGRAM INTEGRATION:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+All screeners can alert you on Telegram:
+
+📱 Telegram: @T_fathetbot
+📧Alert Types:
+├─ Bullish 3-6% movers every 5 minutes
+├─ Bearish opportunities as they occur
+├─ News catalyst alerts (scored)
+├─ Trade execution summaries
+└─ 90D rating changes (strategy performance)
+
+Add ?notify=true to any endpoint to get Telegram alert!
+
+
+NEXT STEPS:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. ✅ Read STOCK_SCREENER_GUIDE.md (Full documentation)
+2. ✅ Configure your filter preferences (aggressive/moderate/conservative)
+3. ✅ Feed real or synthetic candles to the screeners
+4. ✅ Monitor Telegram for opportunities
+5. ✅ Execute trades via dashboard or trading_controller.py
+6. ✅ Review rejected stocks to understand logic
+7. ✅ Tune parameters based on your results
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║ For detailed guide with examples, curl commands, and tuning tips:            ║
+║ 👉 Read: /workspaces/Node709/STOCK_SCREENER_GUIDE.md (17.3 KB)              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
