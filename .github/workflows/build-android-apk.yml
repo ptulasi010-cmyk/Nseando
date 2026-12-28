@@ -33,7 +33,7 @@ jobs:
       - name: Build Debug APK
         env:
           CAPACITOR_SERVER_URL: ${{ github.event.inputs.server_url || '' }}
-        run: ./build_apk.sh debug
+        run: npm install -D typescript && ./build_apk.sh debug
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
