@@ -1,5 +1,8 @@
 # Changelog
 
+## v7.2.0 (Android APK packaging and CI updates)
+- Added standalone Capacitor Android APK build workflow.
+
 ## v7.1.11 (NSE desk capital and risk aligned with the project configuration)
 - **The desk's settings disagreed with the launcher.** `nse_desk/config.py` defaulted to Rs 10,00,000 capital and 0.50% risk while `setup_and_run.py` wrote `INITIAL_CAPITAL_INR=10000000.00` and `MAX_RISK_PER_TRADE_PCT=1.0`, and pydantic-settings mapped neither name to the desk's fields. The desk could therefore run on a different virtual account than the configuration reported.
 - **Fixed:** defaults are now Rs 1,00,00,000 and 1.00%; `INITIAL_CAPITAL` and `BASE_RISK_PER_TRADE_PCT` are the canonical names, with `INITIAL_CAPITAL_INR` and `MAX_RISK_PER_TRADE_PCT` accepted as aliases. `.env.example`, the launcher and three new configuration tests follow.

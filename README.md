@@ -3,7 +3,7 @@
 Unified Python 3.12 institutional paper-trading, screening, and research desk for NSE Nifty 200 equities and index options (`NIFTY`, `BANKNIFTY`, `FINNIFTY`, `MIDCPNIFTY`, `SENSEX`), anchored to `₹1,00,00,000.00` virtual capital with `Decimal` precision and `Asia/Kolkata` (`IST`) timestamps.
 
 ## Repository Metrics (Verified)
-* **Release Version:** `v7.1.11` (synced from `app/version.py`) — Android packaging: standalone APK, CORS, version stamps
+* **Release Version:** `v7.2.0` (synced from `app/version.py`) — Android packaging: standalone APK, CORS, version stamps
 * **Release Package Files:** `195` (`145` Python modules, approximately `26,614` Python lines in `app/`)
 * **Registered Strategies:** `22` (`app/strategies_registry.py` + `app/strategies/`: 19 from the library, 3 index-option)
 * **Automated Test Suite:** `337` unit/integration tests across `49` test modules (`app/tests/`), all passing

@@ -50,6 +50,8 @@ class DashboardRenderTests(unittest.TestCase):
         global.window = { prompt: () => null, addEventListener: () => {} };
         global.navigator = { serviceWorker: { register: () => Promise.resolve() } };
         global.sessionStorage = { getItem: () => null, setItem: () => {} };
+        global.location = { hostname: "127.0.0.1", protocol: "http:", origin: "http://127.0.0.1:8000", href: "http://127.0.0.1:8000/" };
+        global.localStorage = { getItem: () => null, setItem: () => {} };
         """ + SCRIPT + "\n" + body + r"""
         process.stdout.write(JSON.stringify(els));
         """
