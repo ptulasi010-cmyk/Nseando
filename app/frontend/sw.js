@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nifty200-paper-v7.0.9';
+const CACHE_NAME = 'nifty200-paper-v7.2.0';
 const SHELL_ASSETS = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -18,9 +18,12 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') {
+    return;
+  }
   const url = new URL(event.request.url);
-  if (url.pathname.startsWith('/api/') || url.pathname === '/health') {
-    event.respondWith(fetch(event.request));
+  // Never cache cross-origin API calls (e.g. bundled WebView calling LAN/Termux backend) or /api/ routes.
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname === '/health') {
     return;
   }
   event.respondWith(

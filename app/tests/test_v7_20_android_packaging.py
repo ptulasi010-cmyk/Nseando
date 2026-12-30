@@ -1,17 +1,16 @@
-"""The Android packaging path: CORS, the API base, and version stamps that cannot drift.
+"""The Android packaging path: CORS, the API base, release signing, and version stamps.
 
-The APK is a Capacitor WebView. In standalone mode it loads the dashboard from
-`capacitor://localhost`, so every `/api/...` call is cross-origin and the server must answer a
-preflight. In server mode it loads the dashboard from the server and needs nothing.
+The APK is a Capacitor WebView. In standalone mode it loads the dashboard bundled inside the APK
+(`http://localhost` or `capacitor://localhost`), so every `/api/...` call is cross-origin and the
+server must answer a preflight. In server mode it loads the dashboard from the server directly.
 
-The version stamps in `android-apk/` and `app/frontend/manifest.json` used to sit at v7.0.9 while
-the application was several releases ahead; the test below fails if they drift again.
+The version stamps in `android-apk/`, `app/frontend/manifest.json`, and `app/frontend/sw.js` must
+stay locked to `app/version.py`.
 """
 from __future__ import annotations
 
 import json
 import os
-import re
 import unittest
 from pathlib import Path
 
@@ -33,18 +32,20 @@ class CorsTests(unittest.TestCase):
         self.client = __import__("fastapi.testclient", fromlist=["TestClient"]).TestClient(self.main.app)
 
     def test_preflight_from_a_bundled_webview_is_allowed(self) -> None:
-        response = self.client.options(
-            "/api/v5/strategies",
-            headers={
-                "Origin": "capacitor://localhost",
-                "Access-Control-Request-Method": "GET",
-                "Access-Control-Request-Headers": "X-Admin-Token",
-            },
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.headers.get("access-control-allow-origin"), "capacitor://localhost")
-        allowed = response.headers.get("access-control-allow-headers", "").lower()
-        self.assertIn("x-admin-token", allowed)
+        for origin in ("capacitor://localhost", "http://localhost", "https://localhost"):
+            with self.subTest(origin=origin):
+                response = self.client.options(
+                    "/api/v5/strategies",
+                    headers={
+                        "Origin": origin,
+                        "Access-Control-Request-Method": "GET",
+                        "Access-Control-Request-Headers": "X-Admin-Token",
+                    },
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.headers.get("access-control-allow-origin"), origin)
+                allowed = response.headers.get("access-control-allow-headers", "").lower()
+                self.assertIn("x-admin-token", allowed)
 
     def test_unknown_origin_is_not_granted(self) -> None:
         response = self.client.options(
@@ -74,7 +75,18 @@ class FrontendApiBaseTests(unittest.TestCase):
         self.assertEqual(self.html.count("fetch(target, o)"), 2)
 
     def test_bundled_origins_are_recognised(self) -> None:
-        for marker in ("capacitor:", "file:", "'localhost'", "'127.0.0.1'"):
+        for marker in ("capacitor:", "file:", "'localhost'", "'127.0.0.1'", "window.Capacitor"):
+            self.assertIn(marker, self.html)
+
+    def test_mobile_ux_and_token_persistence_opt_in_exist(self) -> None:
+        for marker in (
+            'id="cfg-remember-token"',
+            "node709_remember_token",
+            'class="mobile-bottom-nav"',
+            "env(safe-area-inset-top",
+            "env(safe-area-inset-bottom",
+            "http://10.0.2.2:8000",
+        ):
             self.assertIn(marker, self.html)
 
 
@@ -86,9 +98,13 @@ class VersionStampTests(unittest.TestCase):
         package = json.loads((REPO_DIR / "android-apk" / "package.json").read_text(encoding="utf-8"))
         self.assertEqual(package["version"], version, "android-apk/package.json is stale")
         self.assertIn(version, package["description"])
+        self.assertIn("typescript", package.get("devDependencies", {}), "typescript missing from devDependencies")
 
         manifest = json.loads((APP_DIR / "frontend" / "manifest.json").read_text(encoding="utf-8"))
         self.assertIn(APP_VERSION, manifest["name"], "manifest.json is stale")
+
+        sw_js = (APP_DIR / "frontend" / "sw.js").read_text(encoding="utf-8")
+        self.assertIn(APP_VERSION, sw_js, "sw.js cache version is stale")
 
         workflow = (REPO_DIR / ".github" / "workflows" / "build-android-apk.yml").read_text(encoding="utf-8")
         self.assertIn(APP_VERSION, workflow, "the APK workflow is stale")
@@ -98,24 +114,33 @@ class VersionStampTests(unittest.TestCase):
         self.assertNotRegex(guide, r"v\d+\.\d+\.\d+", "the APK guide should not pin a version by hand")
 
     def test_old_version_is_gone_from_the_android_path(self) -> None:
+        ignored_dirs = {"node_modules", "android", "dist", "keystore"}
         for path in (REPO_DIR / "android-apk", REPO_DIR / ".github" / "workflows"):
             for file in path.rglob("*"):
-                if file.is_file() and file.suffix in {".json", ".md", ".yml", ".ts", ".sh"}:
+                rel_parts = set(file.relative_to(REPO_DIR).parts)
+                if rel_parts & ignored_dirs:
+                    continue
+                if file.is_file() and file.suffix in {".json", ".md", ".yml", ".ts", ".sh", ".py"}:
                     text = file.read_text(encoding="utf-8", errors="ignore")
                     self.assertNotIn("7.0.9", text, f"{file} still pins v7.0.9")
 
 
 class CapacitorConfigTests(unittest.TestCase):
-    def test_server_block_is_opt_in(self) -> None:
+    def test_server_block_is_opt_in_and_standalone_allows_cleartext(self) -> None:
         config = (REPO_DIR / "android-apk" / "capacitor.config.ts").read_text(encoding="utf-8")
-        # Standalone must be the default: no unconditional server.url.
+        # Standalone must be the default: no unconditional server.url, and cleartext HTTP enabled for local/LAN APIs.
         self.assertIn("CAPACITOR_SERVER_URL", config)
         self.assertIn("...(serverUrl", config)
         self.assertNotRegex(config, r"server:\s*\{\s*url:\s*serverUrl\s*,\s*cleartext:\s*true")
+        self.assertIn("cleartext: true", config)
+        self.assertIn("androidScheme: 'http'", config)
 
-    def test_build_script_defaults_to_standalone(self) -> None:
+    def test_build_script_defaults_to_standalone_and_supports_release_signing(self) -> None:
         script = (REPO_DIR / "android-apk" / "build_apk.sh").read_text(encoding="utf-8")
         self.assertIn('CAPACITOR_SERVER_URL="${CAPACITOR_SERVER_URL:-}"', script)
+        self.assertIn("sync_android_resources.py", script)
+        self.assertIn("apksigner", script)
+        self.assertIn("ANDROID_KEYSTORE_PATH", script)
 
 
 if __name__ == "__main__":

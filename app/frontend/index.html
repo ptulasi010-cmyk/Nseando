@@ -2,88 +2,438 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/manifest.json" />
-  <title>Nifty 200 & Options Paper Desk v7.2.0 (PAPER_ONLY)</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <title>Nifty 200 &amp; Options Paper Desk v7.2.0 (PAPER_ONLY)</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; margin: 16px; background: #0f172a; color: #f8fafc; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 14px; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 12px; }
-    .card strong { color: #94a3b8; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
-    .card .val { font-size: 1.15rem; font-weight: 700; margin-top: 4px; color: #38bdf8; }
-    .panel { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; margin-top: 16px; overflow-x: auto; }
-    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
-    select, input, button { background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 7px 10px; font-size: 0.9rem; }
-    button { background: #0284c7; border-color: #0284c7; font-weight: 600; cursor: pointer; }
-    button:hover { background: #0369a1; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.86rem; }
-    th, td { padding: 8px 10px; border-bottom: 1px solid #334155; text-align: right; }
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #121b2a;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --btn: #0284c7;
+      --btn-hover: #0369a1;
+      --pos: #4ade80;
+      --neg: #f87171;
+      --warn: #fbbf24;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; background: var(--bg); }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding-top: calc(12px + var(--safe-top));
+      padding-right: calc(16px + var(--safe-right));
+      padding-bottom: calc(28px + var(--safe-bottom));
+      padding-left: calc(16px + var(--safe-left));
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      overscroll-behavior-y: contain;
+    }
+    body.cap-native {
+      padding-top: calc(16px + max(24px, var(--safe-top)));
+      padding-bottom: calc(88px + var(--safe-bottom));
+    }
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(51, 65, 85, 0.75);
+      margin: 0 -8px 12px -8px;
+      padding: 10px 8px;
+    }
+    .app-title-group { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .app-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .conn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+      display: inline-block;
+    }
+    .conn-pill.online { border-color: rgba(74, 222, 128, 0.45); color: #bbf7d0; }
+    .conn-pill.online .conn-dot { background: var(--pos); }
+    .conn-pill.offline { border-color: rgba(248, 113, 113, 0.45); color: #fecaca; }
+    .conn-pill.offline .conn-dot { background: var(--neg); }
+    .icon-btn {
+      min-height: 38px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: var(--text);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      min-width: 0;
+    }
+    .card strong {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .card .val {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--accent);
+      word-break: break-word;
+    }
+    .panel, #live-screener-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 14px;
+      scroll-margin-top: 76px;
+    }
+    .panel h3, #live-screener-panel h3 {
+      margin: 0 0 10px 0;
+      font-size: 1rem;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+      margin-bottom: 12px;
+    }
+    .controls label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+    .controls label.checkbox-inline {
+      flex-direction: row;
+      align-items: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 4px 2px;
+      cursor: pointer;
+    }
+    .controls label.checkbox-inline input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      min-height: 18px;
+      margin: 0;
+      accent-color: var(--btn);
+    }
+    select, input:not([type="checkbox"]):not([type="file"]), button {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 9px 12px;
+      min-height: 40px;
+      font-size: 0.92rem;
+    }
+    button {
+      background: var(--btn);
+      border-color: var(--btn);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+    button:hover { background: var(--btn-hover); }
+    button:active { transform: scale(0.98); }
+    button.btn-secondary {
+      background: #334155;
+      border-color: #475569;
+    }
+    button.btn-secondary:hover { background: #475569; }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+      font-size: 0.84rem;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
     th:first-child, td:first-child { text-align: left; }
-    .strike-col { text-align: center !important; font-weight: 700; background: #0f172a; color: #fbbf24; }
-    .pos { color: #4ade80; }
-    .neg { color: #f87171; }
-    .status { font-size: 0.85rem; color: #94a3b8; margin-bottom: 10px; }
-    svg { width: 100%; max-height: 220px; background: #0f172a; border-radius: 8px; border: 1px solid #334155; }
+    .wrap-table td:last-child { white-space: normal; min-width: 180px; }
+    .strike-col {
+      text-align: center !important;
+      font-weight: 700;
+      background: var(--bg);
+      color: var(--warn);
+      position: sticky;
+      left: 0;
+    }
+    .pos { color: var(--pos) !important; }
+    .neg { color: var(--neg) !important; }
+    .status {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .auth-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+    }
+    .auth-banner.visible { display: flex; }
+    svg {
+      width: 100%;
+      max-height: 220px;
+      background: var(--bg);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    #live-screener-panel {
+      background: var(--surface-alt);
+      border-color: #263449;
+    }
+    #live-screener-panel .scr-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0;
+    }
+    #live-screener-panel button {
+      padding: 9px 13px;
+      border-radius: 8px;
+      border: 1px solid #334a6b;
+      background: #1c2c44;
+      color: #e2e8f0;
+      font-size: 0.84rem;
+    }
+    #scr-out {
+      background: #0b111c;
+      color: #cbd5e1;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      overflow-x: auto;
+      max-height: 280px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .mobile-bottom-nav {
+      display: none;
+    }
+    @media (max-width: 768px) {
+      body {
+        padding-bottom: calc(84px + var(--safe-bottom));
+      }
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .card { padding: 10px; }
+      .card .val { font-size: 0.96rem; }
+      .controls {
+        align-items: stretch;
+      }
+      .controls label {
+        flex: 1 1 calc(50% - 6px);
+        min-width: 135px;
+      }
+      .controls label.full-mobile {
+        flex: 1 1 100%;
+      }
+      /* 16px prevents WebView/mobile browser auto-zoom on input focus */
+      select, input:not([type="checkbox"]):not([type="file"]) {
+        font-size: 16px;
+        width: 100%;
+      }
+      .controls button {
+        flex: 1 1 auto;
+        min-height: 44px;
+      }
+      .mobile-bottom-nav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 50;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        background: rgba(15, 23, 42, 0.96);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-top: 1px solid #334155;
+        padding: 6px 6px calc(6px + var(--safe-bottom)) 6px;
+      }
+      .mobile-bottom-nav a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        min-height: 44px;
+        color: #94a3b8;
+        text-decoration: none;
+        font-size: 0.72rem;
+        font-weight: 600;
+        border-radius: 8px;
+      }
+      .mobile-bottom-nav a:active,
+      .mobile-bottom-nav a.active {
+        color: var(--accent);
+        background: rgba(56, 189, 248, 0.1);
+      }
+      .mobile-bottom-nav .nav-ico {
+        font-size: 1rem;
+        line-height: 1.1;
+      }
+    }
   </style>
-<style id="mobile-safe-area-patch">
-body{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom))}
-body.cap-native{padding-top:max(36px,env(safe-area-inset-top));padding-bottom:max(76px,env(safe-area-inset-bottom))}
-#live-screener-panel{margin:16px 0;padding:14px;border-radius:12px;background:#121b2a;border:1px solid #263449}
-#live-screener-panel .scr-btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-#live-screener-panel button{padding:8px 12px;border-radius:8px;border:1px solid #334a6b;background:#1c2c44;color:#e2e8f0;font-size:13px}
-#scr-out{background:#0b111c;color:#cbd5e1;padding:10px;border-radius:8px;font-size:12px;overflow-x:auto;max-height:280px;white-space:pre-wrap}
-</style></head>
+</head>
 <body>
-  <h2>Nifty 200 & Sensibull-Style Options Desk v7.2.0 (PAPER_ONLY)</h2>
-  <div class="grid">
+  <header class="app-header">
+    <div class="app-title-group">
+      <h2>Nifty 200 &amp; Sensibull-Style Options Desk v7.2.0 (PAPER_ONLY)</h2>
+      <div class="status" id="api-status" style="margin:0;">Syncing with /api/v5/strategies and /api/v5/paper-trades/quotas...</div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="conn-pill" id="conn-badge" onclick="openConnectionPanel()">
+        <span class="conn-dot"></span>
+        <span id="conn-badge-text">Syncing</span>
+      </button>
+      <button type="button" class="icon-btn" onclick="refreshPaperDesk()" title="Refresh Desk">↻ Refresh</button>
+    </div>
+  </header>
+
+  <div class="auth-banner" id="auth-banner">
+    <span id="auth-banner-msg">Admin token or backend URL required to load live paper-desk data.</span>
+    <button type="button" onclick="openConnectionPanel(true)">Configure Connection</button>
+  </div>
+
+  <div class="grid" id="overview-cards">
     <div class="card"><strong>Virtual Capital</strong><div class="val">₹1,00,00,000.00</div></div>
     <div class="card"><strong>Daily Trade Cap</strong><div class="val" id="quota-val">15/day Compulsory (I:5 / S:2 / O:8 Buy)</div></div>
     <div class="card"><strong>Chain PCR / Max Pain</strong><div class="val" id="pcr-mp-val">PCR 1.32 • MP 24600</div></div>
     <div class="card"><strong>Options STT (Apr 2026)</strong><div class="val">0.15% Sell Side</div></div>
   </div>
-  <div class="status" id="api-status">Syncing with /api/v5/strategies and /api/v5/paper-trades/quotas...</div>
 
   <details class="panel" id="conn-panel" style="margin-top:8px;">
-    <summary style="cursor:pointer;font-weight:700;color:#38bdf8;">Android / Server Connection Settings</summary>
-    <div class="controls" style="margin-top:10px;">
-      <label>API Server URL:
-        <input id="cfg-api-base" type="text" placeholder="http://127.0.0.1:8000 or https://your-node.ts.net" size="34" />
+    <summary style="cursor:pointer;font-weight:700;color:#38bdf8;padding:2px 0;">Android / Server Connection Settings</summary>
+    <div class="controls" style="margin-top:12px;">
+      <label class="full-mobile">API Server URL
+        <input id="cfg-api-base" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="http://127.0.0.1:8000 or http://192.168.1.5:8000" size="34" />
       </label>
-      <label>Admin Token:
-        <input id="cfg-admin-token" type="password" placeholder="PAPER_ADMIN_TOKEN (kept in memory)" size="24" />
+      <label class="full-mobile">Admin Token (PAPER_ADMIN_TOKEN)
+        <input id="cfg-admin-token" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste PAPER_ADMIN_TOKEN" size="24" />
+      </label>
+      <label class="checkbox-inline full-mobile">
+        <input id="cfg-remember-token" type="checkbox" onchange="handleRememberTokenToggle()" />
+        <span>Remember token on this device</span>
       </label>
       <button type="button" onclick="saveAndTestConnection()">Save &amp; Test</button>
-      <button type="button" onclick="setTermuxLocalUrl()" style="background:#334155;border-color:#475569;">Termux Local</button>
-      <button type="button" onclick="clearSavedApiBase()" style="background:#334155;border-color:#475569;">Auto</button>
+      <button type="button" class="btn-secondary" onclick="toggleTokenVisibility()" id="btn-toggle-token">Show Token</button>
+      <button type="button" class="btn-secondary" onclick="setTermuxLocalUrl()">Termux (127.0.0.1)</button>
+      <button type="button" class="btn-secondary" onclick="setEmulatorHostUrl()">Emulator (10.0.2.2)</button>
+      <button type="button" class="btn-secondary" onclick="clearSavedApiBase()">Auto URL</button>
+      <button type="button" class="btn-secondary" onclick="clearSavedToken()">Clear Token</button>
     </div>
-    <div class="status" id="conn-status">Active API Base: auto</div>
+    <div class="status" id="conn-status" style="margin-bottom:0;">Active API Base: auto</div>
   </details>
 
-  <div class="panel">
-    <h3>Sensibull-Style Multi-Leg Strategy Builder & Payoff Simulator</h3>
+  <div class="panel" id="builder-panel">
+    <h3>Sensibull-Style Multi-Leg Strategy Builder &amp; Payoff Simulator</h3>
     <div class="controls">
-      <label>Underlying:
+      <label>Underlying
         <select id="sb-underlying">
           <option value="NIFTY">NIFTY (Lot 65)</option>
           <option value="BANKNIFTY">BANKNIFTY (Lot 30)</option>
         </select>
       </label>
-      <label>Preset:
+      <label>Preset
         <select id="sb-preset">
           <option value="LONG_STRADDLE">Long Straddle (Option Buying)</option>
           <option value="IRON_CONDOR">Iron Condor (Analysis Only)</option>
           <option value="BULL_CALL_SPREAD">Bull Call Spread</option>
           <option value="BEAR_PUT_SPREAD">Bear Put Spread</option>
-          <option value="LONG_STRADDLE">Long Straddle</option>
           <option value="SHORT_STRADDLE">Short Straddle</option>
           <option value="CALL_RATIO_SPREAD">1x2 Call Ratio Spread</option>
           <option value="JADE_LIZARD">Jade Lizard</option>
         </select>
       </label>
-      <label>Spot: <input id="sb-spot" type="text" value="24500.00" size="9" /></label>
-      <label>DTE: <input id="sb-dte" type="text" value="2.0" size="4" /></label>
-      <label>Lots: <input id="sb-lots" type="number" value="1" min="1" max="50" style="width:60px" /></label>
-      <button type="button" onclick="runStrategyBuilder()">Simulate Payoff & Greeks</button>
+      <label>Spot
+        <input id="sb-spot" type="text" inputmode="decimal" value="24500.00" size="9" />
+      </label>
+      <label>DTE
+        <input id="sb-dte" type="text" inputmode="decimal" value="2.0" size="4" />
+      </label>
+      <label>Lots
+        <input id="sb-lots" type="number" inputmode="numeric" value="1" min="1" max="50" style="min-width:68px;" />
+      </label>
+      <button type="button" onclick="runStrategyBuilder()">Simulate Payoff &amp; Greeks</button>
       <button type="button" onclick="paperExecuteStrategy()">Paper Execute Basket</button>
     </div>
     <div class="grid" id="sb-metrics">
@@ -91,116 +441,232 @@ body.cap-native{padding-top:max(36px,env(safe-area-inset-top));padding-bottom:ma
       <div class="card"><strong>Max Loss</strong><div class="val neg" id="sb-max-l">—</div></div>
       <div class="card"><strong>Breakevens</strong><div class="val" id="sb-be">—</div></div>
       <div class="card"><strong>Net Greeks (Δ / Θ / ν)</strong><div class="val" id="sb-greeks">—</div></div>
-      <div class="card"><strong>Chance of profit at expiry (model)</strong><div class="val" id="sb-pop">—</div><div style="font-size:11px;color:#94a3b8;">Risk-neutral estimate from IV. Not a forecast.</div></div>
-      <div class="card"><strong>Price basis</strong><div class="val" id="sb-basis">—</div><div id="sb-basis-note" style="font-size:11px;color:#94a3b8;"></div></div>
+      <div class="card"><strong>Chance of profit at expiry (model)</strong><div class="val" id="sb-pop">—</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">Risk-neutral estimate from IV. Not a forecast.</div></div>
+      <div class="card"><strong>Price basis</strong><div class="val" id="sb-basis">—</div><div id="sb-basis-note" style="font-size:11px;color:#94a3b8;margin-top:2px;"></div></div>
     </div>
     <svg id="payoff-svg" viewBox="0 0 640 200" preserveAspectRatio="none"></svg>
-    <table>
-      <thead><tr><th>Action</th><th>Type</th><th>Strike</th><th>Lots</th><th>Premium (₹)</th><th>IV %</th></tr></thead>
-      <tbody id="sb-legs"></tbody>
-    </table>
-    <table style="margin-top:10px;">
-      <thead><tr><th>Spot move</th><th>Spot at expiry</th><th>Net P&amp;L at expiry (₹, after charges)</th></tr></thead>
-      <tbody id="sb-payoff"></tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Action</th><th>Type</th><th>Strike</th><th>Lots</th><th>Premium (₹)</th><th>IV %</th></tr></thead>
+        <tbody id="sb-legs"></tbody>
+      </table>
+    </div>
+    <div class="table-wrap" style="margin-top:10px;">
+      <table>
+        <thead><tr><th>Spot move</th><th>Spot at expiry</th><th>Net P&amp;L at expiry (₹, after charges)</th></tr></thead>
+        <tbody id="sb-payoff"></tbody>
+      </table>
+    </div>
   </div>
 
-  <div class="panel">
-    <h3 style="margin:0 0 8px 0;">OI and IV Profile (real snapshot only)</h3>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+  <div class="panel" id="profile-panel">
+    <h3>OI and IV Profile (real snapshot only)</h3>
+    <div class="controls">
       <button type="button" onclick="loadOiProfile()">Load OI profile</button>
-      <label>Spot: <input id="ivp-spot" type="text" value="24500.00" size="9" /></label>
+      <label>Spot
+        <input id="ivp-spot" type="text" inputmode="decimal" value="24500.00" size="9" />
+      </label>
       <button type="button" onclick="loadIvProfile()">Load IV profile</button>
     </div>
     <div id="profile-status" style="font-size:12px;color:#94a3b8;margin-bottom:8px;"></div>
     <div class="grid" id="profile-cards"></div>
-    <table><tbody id="profile-rows"></tbody></table>
+    <div class="table-wrap">
+      <table><tbody id="profile-rows"></tbody></table>
+    </div>
   </div>
 
-  <div class="panel">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-      <h3 style="margin:0;">Option Chain (OI, Chg OI, IV & Bid/Ask)</h3>
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-        <select id="chain-underlying-select" style="padding:4px 8px;border-radius:6px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;">
+  <div class="panel" id="chain-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+      <h3 style="margin:0;">Option Chain (OI, Chg OI, IV &amp; Bid/Ask)</h3>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <select id="chain-underlying-select" style="min-height:36px;padding:5px 10px;">
           <option value="NIFTY">NIFTY</option>
           <option value="BANKNIFTY">BANKNIFTY</option>
         </select>
-        <input type="file" id="chain-csv-file" accept=".csv,text/csv" style="font-size:12px;color:#cbd5e1;" />
-        <button type="button" onclick="uploadChainCsv()" style="padding:5px 10px;border-radius:6px;background:#2563eb;color:#fff;border:none;cursor:pointer;font-size:12px;">Upload CSV</button>
+        <input type="file" id="chain-csv-file" accept=".csv,text/csv" style="font-size:12px;color:#cbd5e1;max-width:210px;" />
+        <button type="button" onclick="uploadChainCsv()" style="min-height:36px;padding:6px 12px;font-size:0.82rem;">Upload CSV</button>
         <span id="chain-upload-status" style="font-size:12px;color:#94a3b8;"></span>
       </div>
     </div>
-    <table>
-      <thead>
-        <tr>
-          <th>CE OI</th><th>CE Chg</th><th>CE IV</th><th>CE Bid/Ask</th>
-          <th class="strike-col">STRIKE</th>
-          <th>PE Bid/Ask</th><th>PE IV</th><th>PE Chg</th><th>PE OI</th>
-        </tr>
-      </thead>
-      <tbody id="chain-rows"></tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>CE OI</th><th>CE Chg</th><th>CE IV</th><th>CE Bid/Ask</th>
+            <th class="strike-col">STRIKE</th>
+            <th>PE Bid/Ask</th><th>PE IV</th><th>PE Chg</th><th>PE OI</th>
+          </tr>
+        </thead>
+        <tbody id="chain-rows"></tbody>
+      </table>
+    </div>
   </div>
 
+  <section id="live-screener-panel">
+    <h3>Live Screener &amp; Movers (PAPER_ONLY)</h3>
+    <div class="scr-btns">
+      <button type="button" onclick="runScr('/api/v7/screener/pipeline')">Pipeline</button>
+      <button type="button" onclick="runScr('/api/v7/screener/bullish-3-to-6')">Bullish 3-6%</button>
+      <button type="button" onclick="runScr('/api/v7/screener/bearish-3-to-6')">Bearish 3-6%</button>
+      <button type="button" onclick="runScr('/api/v7/screener/alpha')">Alpha</button>
+      <button type="button" onclick="runScr('/api/v5/scanner/movers-3-to-6')">Movers 3-6%</button>
+    </div>
+    <div id="scr-summary" style="font-size:12px;color:#94a3b8;margin-bottom:6px;">Tap a button to load live output.</div>
+    <pre id="scr-out">No scan loaded yet.</pre>
+  </section>
 
-  <div class="panel">
+  <div class="panel" id="quotas-panel">
     <h3>Premarket News Scan, Compulsory 5I/2S/8O-Buy Execution &amp; Day-End Reasoning</h3>
     <p style="font-size:12px;color:#94a3b8;margin-top:0;">
       Compulsory Daily Plan: <strong>5 Intraday</strong> + <strong>2 Swing</strong> + <strong>8 Option Buying</strong> (15/day, PAPER_ONLY).
     </p>
-    <table>
-      <thead>
-        <tr>
-          <th>Section</th>
-          <th>Type / Bucket</th>
-          <th>Strategy</th>
-          <th>Execution &amp; Day-End Reasoning</th>
-        </tr>
-      </thead>
-      <tbody id="daily-workflow-rows">
-        <tr><td>Premarket News Scan</td><td>NEWS_CATALYST</td><td>NEWS_STOCK_SCANNER</td><td>Run POST /api/v7/news/stock-picks (07:00–09:00 IST) for NIFTY 200 bias &amp; sector catalysts.</td></tr>
-        <tr><td>Intraday Quota (5 Trades)</td><td>INTRADAY (5/5)</td><td>KULLAMAGI_ORB / AZIZ_VWAP_RECLAIM</td><td>1:2–1:7 R:R with ATR stops &amp; 15:30 IST square-off logged via /api/v7/daily-workflow-report.</td></tr>
-        <tr><td>Swing Quota (2 Trades)</td><td>SWING (2/2)</td><td>SWING_20EMA_TREND / ALPHA_I_LEADERSHIP</td><td>Multi-day trend/breakout positions sized within sector &amp; gross caps.</td></tr>
-        <tr><td>Option Buying Quota (8 Trades)</td><td>OPTIONS_BUY (8/8)</td><td>INDEX_ORB_CE/PE &amp; LONG_STRADDLE</td><td>Strict BUY-only option legs (-30% SL / +60% TGT) with net NSE charges &amp; EOD reasoning.</td></tr>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table class="wrap-table">
+        <thead>
+          <tr>
+            <th>Section</th>
+            <th>Type / Bucket</th>
+            <th>Strategy</th>
+            <th>Execution &amp; Day-End Reasoning</th>
+          </tr>
+        </thead>
+        <tbody id="daily-workflow-rows">
+          <tr><td>Premarket News Scan</td><td>NEWS_CATALYST</td><td>NEWS_STOCK_SCANNER</td><td>Run POST /api/v7/news/stock-picks (07:00–09:00 IST) for NIFTY 200 bias &amp; sector catalysts.</td></tr>
+          <tr><td>Intraday Quota (5 Trades)</td><td>INTRADAY (5/5)</td><td>KULLAMAGI_ORB / AZIZ_VWAP_RECLAIM</td><td>1:2–1:7 R:R with ATR stops &amp; 15:30 IST square-off logged via /api/v7/daily-workflow-report.</td></tr>
+          <tr><td>Swing Quota (2 Trades)</td><td>SWING (2/2)</td><td>SWING_20EMA_TREND / ALPHA_I_LEADERSHIP</td><td>Multi-day trend/breakout positions sized within sector &amp; gross caps.</td></tr>
+          <tr><td>Option Buying Quota (8 Trades)</td><td>OPTIONS_BUY (8/8)</td><td>INDEX_ORB_CE/PE &amp; LONG_STRADDLE</td><td>Strict BUY-only option legs (-30% SL / +60% TGT) with net NSE charges &amp; EOD reasoning.</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
-  <div class="panel">
-    <h3>Registered Nifty 200 & Index Strategies</h3>
-    <table>
-      <thead><tr><th>Strategy</th><th>Bucket</th><th>R:R / Exit Rule</th></tr></thead>
-      <tbody id="strat-rows">
-        <tr><td>KULLAMAGI_ORB</td><td>INTRADAY</td><td>1:2 – 1:7</td></tr>
-        <tr><td>ALPHA_I_LEADERSHIP</td><td>SWING</td><td>1:2 – 1:7</td></tr>
-        <tr><td>INDEX_ORB_CE_OPTION</td><td>OPTIONS</td><td>-30% SL / +60% TGT</td></tr>
-      </tbody>
-    </table>
+  <div class="panel" id="strategies-panel">
+    <h3>Registered Nifty 200 &amp; Index Strategies</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Strategy</th><th>Bucket</th><th>R:R / Exit Rule</th></tr></thead>
+        <tbody id="strat-rows">
+          <tr><td>KULLAMAGI_ORB</td><td>INTRADAY</td><td>1:2 – 1:7</td></tr>
+          <tr><td>ALPHA_I_LEADERSHIP</td><td>SWING</td><td>1:2 – 1:7</td></tr>
+          <tr><td>INDEX_ORB_CE_OPTION</td><td>OPTIONS</td><td>-30% SL / +60% TGT</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
+
+  <nav class="mobile-bottom-nav" aria-label="Quick section navigation">
+    <a href="#builder-panel"><span class="nav-ico">⚡</span><span>Builder</span></a>
+    <a href="#chain-panel"><span class="nav-ico">📊</span><span>Chain</span></a>
+    <a href="#live-screener-panel"><span class="nav-ico">🔎</span><span>Screener</span></a>
+    <a href="#quotas-panel"><span class="nav-ico">🎯</span><span>Quotas</span></a>
+    <a href="#conn-panel" onclick="openConnectionPanel()"><span class="nav-ico">🔌</span><span>Connect</span></a>
+  </nav>
 
   <script>
-    // Admin token: sent on every API call. Kept in sessionStorage for this browser tab only.
+    // Admin token: kept in memory/sessionStorage by default, or persisted in localStorage when opted in.
+    function loadStoredAdminToken() {
+      if (window.__adminToken) return window.__adminToken;
+      try {
+        if (window.sessionStorage) {
+          const sTok = sessionStorage.getItem('node709_admin_token');
+          if (sTok) {
+            window.__adminToken = sTok;
+            return sTok;
+          }
+        }
+        if (window.localStorage && localStorage.getItem('node709_remember_token') === '1') {
+          const lTok = localStorage.getItem('node709_admin_token');
+          if (lTok) {
+            window.__adminToken = lTok;
+            return lTok;
+          }
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    function persistAdminToken(token, rememberOptIn) {
+      const clean = String(token || '').trim();
+      window.__adminToken = clean;
+      try {
+        if (window.sessionStorage) {
+          if (clean) sessionStorage.setItem('node709_admin_token', clean);
+          else if (sessionStorage.removeItem) sessionStorage.removeItem('node709_admin_token');
+        }
+        if (window.localStorage) {
+          if (rememberOptIn && clean) {
+            localStorage.setItem('node709_remember_token', '1');
+            localStorage.setItem('node709_admin_token', clean);
+          } else if (rememberOptIn === false) {
+            if (localStorage.removeItem) {
+              localStorage.removeItem('node709_remember_token');
+              localStorage.removeItem('node709_admin_token');
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
     function adminHeaders(extra) {
       const h = Object.assign({}, extra || {});
-      window.__adminToken = window.__adminToken || '';
-      const t = window.__adminToken;
+      const t = loadStoredAdminToken();
       if (t) h['X-Admin-Token'] = t;
       return h;
     }
+
+    function isNativeBundledContext() {
+      const host = location.hostname;
+      return Boolean(window.Capacitor) || location.protocol === 'capacitor:' || location.protocol === 'file:' ||
+        host === 'localhost' || host === '127.0.0.1' || host === '';
+    }
+
     // Where the API lives. Served by FastAPI, a relative path is correct and this stays ''.
-    // Bundled into an APK, the page loads from capacitor://localhost and a relative /api/...
-    // would hit the WebView itself, so fall back to the on-device server (or a configured one).
+    // Bundled into an APK, the page loads from capacitor://localhost or http://localhost and a
+    // relative /api/... would hit the WebView itself, so fall back to the on-device/configured server.
     function apiBase() {
       const configured = window.__NODE709_API_BASE ||
         (window.localStorage && localStorage.getItem('node709_api_base')) || '';
       if (configured) return String(configured).replace(/\/+$/, '');
       const host = location.hostname;
-      const bundled = location.protocol === 'capacitor:' || location.protocol === 'file:' ||
+      const bundled = Boolean(window.Capacitor) || location.protocol === 'capacitor:' || location.protocol === 'file:' ||
         host === 'localhost' || host === '127.0.0.1' || host === '';
       if (!bundled) return '';
       // Already talking to the server directly (server.url mode): same origin, no prefix.
       if (location.port === '8000' && (host === '127.0.0.1' || host === 'localhost')) return '';
       return 'http://127.0.0.1:8000';
+    }
+
+    function setConnectionIndicator(state, label, bannerMsg) {
+      const badge = document.getElementById('conn-badge');
+      const badgeText = document.getElementById('conn-badge-text');
+      const banner = document.getElementById('auth-banner');
+      const bannerText = document.getElementById('auth-banner-msg');
+      if (badge) {
+        badge.className = 'conn-pill' + (state ? ' ' + state : '');
+      }
+      if (badgeText && label) {
+        badgeText.textContent = label;
+      }
+      if (banner) {
+        if (bannerMsg) {
+          banner.className = 'auth-banner visible';
+          if (bannerText) bannerText.textContent = bannerMsg;
+        } else {
+          banner.className = 'auth-banner';
+        }
+      }
+    }
+
+    function openConnectionPanel(focusToken) {
+      const panel = document.getElementById('conn-panel');
+      if (panel) {
+        panel.open = true;
+        if (panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      if (focusToken) {
+        const tokInput = document.getElementById('cfg-admin-token');
+        if (tokInput && tokInput.focus) tokInput.focus();
+      }
     }
 
     async function apiFetch(url, opts) {
@@ -209,9 +675,15 @@ body.cap-native{padding-top:max(36px,env(safe-area-inset-top));padding-bottom:ma
       const target = /^https?:/i.test(url) ? url : apiBase() + url;
       let res = await fetch(target, o);
       if (res.status === 401) {
-        const t = window.prompt('Enter the admin token from your .env (PAPER_ADMIN_TOKEN):');
+        setConnectionIndicator('offline', 'Auth Needed', 'HTTP 401: Enter PAPER_ADMIN_TOKEN in Connection Settings.');
+        openConnectionPanel(true);
+        const t = window.prompt ? window.prompt('Enter the admin token from your .env (PAPER_ADMIN_TOKEN):') : null;
         if (t) {
-          window.__adminToken = t.trim();
+          const chk = document.getElementById('cfg-remember-token');
+          const remember = Boolean(chk && chk.checked);
+          persistAdminToken(t, remember);
+          const tokInput = document.getElementById('cfg-admin-token');
+          if (tokInput) tokInput.value = window.__adminToken;
           o.headers = adminHeaders(o.headers);
           res = await fetch(target, o);
         }
@@ -219,8 +691,15 @@ body.cap-native{padding-top:max(36px,env(safe-area-inset-top));padding-bottom:ma
       return res;
     }
 
+    function esc(v) {
+      return String(v === null || v === undefined ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
     function renderPayoffSvg(curve) {
       const svg = document.getElementById('payoff-svg');
+      if (!svg) return;
       if (!curve || !curve.length) { svg.innerHTML = ''; return; }
       const vals = curve.map(p => parseFloat(p.net_pnl_inr));
       const minV = Math.min(...vals, -1000);
@@ -253,32 +732,36 @@ body.cap-native{padding-top:max(36px,env(safe-area-inset-top));padding-bottom:ma
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        const data = await res.json().catch(()=>({}));
-if(!res.ok){const st=document.getElementById('api-status');if(st)st.textContent=`Analyze failed (HTTP ${res.status}): ${data.detail||'Check token'}`;['sb-max-p','sb-max-l','sb-be'].forEach(i=>document.getElementById(i).textContent='—');document.getElementById('sb-greeks').textContent='Δ — | Θ — | v —';return;}
-document.getElementById('sb-max-p').textContent=data.max_profit_inr!=null?`₹${data.max_profit_inr}`:'—';
-document.getElementById('sb-max-l').textContent=data.max_loss_inr!=null?`₹${data.max_loss_inr}`:'—';
-document.getElementById('sb-be').textContent=(data.breakevens||[]).join(' / ')||'None';
-const g=data.greeks||{};
-document.getElementById('sb-greeks').textContent=`Δ ${g.delta??'—'} | Θ ₹${g.theta_per_day??'—'}/d | v ₹${g.vega_per_1pct_iv??'—'}`;
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const st = document.getElementById('api-status');
+          if (st) st.textContent = `Analyze failed (HTTP ${res.status}): ${data.detail || 'Check token'}`;
+          ['sb-max-p', 'sb-max-l', 'sb-be'].forEach(i => { document.getElementById(i).textContent = '—'; });
+          document.getElementById('sb-greeks').textContent = 'Δ — | Θ — | v —';
+          return;
+        }
+        document.getElementById('sb-max-p').textContent = data.max_profit_inr != null ? `₹${data.max_profit_inr}` : '—';
+        document.getElementById('sb-max-l').textContent = data.max_loss_inr != null ? `₹${data.max_loss_inr}` : '—';
+        document.getElementById('sb-be').textContent = (data.breakevens || []).join(' / ') || 'None';
+        const g = data.greeks || {};
+        document.getElementById('sb-greeks').textContent = `Δ ${g.delta ?? '—'} | Θ ₹${g.theta_per_day ?? '—'}/d | v ₹${g.vega_per_1pct_iv ?? '—'}`;
         document.getElementById('sb-legs').innerHTML = (data.legs || []).map(l => `
           <tr>
-            <td class="${l.action === 'BUY' ? 'pos' : 'neg'}">${l.action}</td>
-            <td>${l.option_type}</td>
-            <td>${l.strike}</td>
-            <td>${l.lots}</td>
-            <td>₹${l.premium}</td>
-            <td>${l.iv_pct}%</td>
+            <td class="${l.action === 'BUY' ? 'pos' : 'neg'}">${esc(l.action)}</td>
+            <td>${esc(l.option_type)}</td>
+            <td>${esc(l.strike)}</td>
+            <td>${esc(l.lots)}</td>
+            <td>₹${esc(l.premium)}</td>
+            <td>${esc(l.iv_pct)}%</td>
           </tr>
         `).join('');
         renderPayoffSvg(data.payoff_curve || []);
         renderBasis(data);
-        renderPayoffTable(data.payoff_table||[]);}catch(e){const s=document.getElementById('api-status');if(s)s.textContent='Analyze err: '+(e.message||e);}
-    }
-
-    function esc(v) {
-      return String(v === null || v === undefined ? '' : v)
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        renderPayoffTable(data.payoff_table || []);
+      } catch (e) {
+        const s = document.getElementById('api-status');
+        if (s) s.textContent = 'Analyze err: ' + (e.message || e);
+      }
     }
 
     const BASIS_LABEL = {
@@ -345,7 +828,6 @@ document.getElementById('sb-greeks').textContent=`Δ ${g.delta??'—'} | Θ ₹$
         <tr><td>${esc(r.strike)}</td><td>${esc(r.ce_iv_pct)}%</td><td>${esc(r.pe_iv_pct)}%</td></tr>`).join('');
     }
 
-
     async function paperExecuteStrategy() {
       const payload = {
         underlying: document.getElementById('sb-underlying').value,
@@ -360,11 +842,17 @@ document.getElementById('sb-greeks').textContent=`Δ ${g.delta??'—'} | Θ ₹$
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        const data = await res.json().catch(()=>({}));
-if(!res.ok){document.getElementById('api-status').textContent=`Paper Execute failed (HTTP ${res.status}): ${data.detail||'Check token/quota'}`;return;}
-document.getElementById('api-status').textContent=`Paper Basket Status: ${data.status||res.status} • Options Quota: ${data.quota?.options_used??'?'}/${data.quota?.options_cap??8}`;
-if(typeof refreshPaperDesk==='function'){await refreshPaperDesk();}
-}catch(e){const s=document.getElementById('api-status');if(s)s.textContent='Paper Execute err: '+(e.message||e);}
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          document.getElementById('api-status').textContent = `Paper Execute failed (HTTP ${res.status}): ${data.detail || 'Check token/quota'}`;
+          return;
+        }
+        document.getElementById('api-status').textContent = `Paper Basket Status: ${data.status || res.status} • Options Quota: ${data.quota?.options_used ?? '?'}/${data.quota?.options_cap ?? 8}`;
+        if (typeof refreshPaperDesk === 'function') { await refreshPaperDesk(); }
+      } catch (e) {
+        const s = document.getElementById('api-status');
+        if (s) s.textContent = 'Paper Execute err: ' + (e.message || e);
+      }
     }
 
     async function refreshPaperDesk() {
@@ -374,6 +862,11 @@ if(typeof refreshPaperDesk==='function'){await refreshPaperDesk();}
           apiFetch('/api/v5/paper-trades/quotas'),
           apiFetch('/api/v5/options/chain/NIFTY?spot=24500.00')
         ]);
+        if (sRes.status === 401 || qRes.status === 401 || cRes.status === 401) {
+          document.getElementById('api-status').textContent = 'Authentication required (HTTP 401) — configure PAPER_ADMIN_TOKEN below';
+          setConnectionIndicator('offline', 'Auth Needed', 'Enter your PAPER_ADMIN_TOKEN in Connection Settings to unlock live data.');
+          return;
+        }
         const sData = await sRes.json();
         const qData = await qRes.json();
         const cData = await cRes.json();
@@ -388,9 +881,9 @@ if(typeof refreshPaperDesk==='function'){await refreshPaperDesk();}
         if (Array.isArray(cData.chain)) {
           document.getElementById('chain-rows').innerHTML = cData.chain.map(r => `
             <tr>
-              <td>${r.ce_oi}</td><td>${r.ce_change_oi}</td><td>${r.ce_iv_pct}%</td><td>${r.ce_bid} / ${r.ce_ask}</td>
-              <td class="strike-col">${r.strike}</td>
-              <td>${r.pe_bid} / ${r.pe_ask}</td><td>${r.pe_iv_pct}%</td><td>${r.pe_change_oi}</td><td>${r.pe_oi}</td>
+              <td>${esc(r.ce_oi)}</td><td>${esc(r.ce_change_oi)}</td><td>${esc(r.ce_iv_pct)}%</td><td>${esc(r.ce_bid)} / ${esc(r.ce_ask)}</td>
+              <td class="strike-col">${esc(r.strike)}</td>
+              <td>${esc(r.pe_bid)} / ${esc(r.pe_ask)}</td><td>${esc(r.pe_iv_pct)}%</td><td>${esc(r.pe_change_oi)}</td><td>${esc(r.pe_oi)}</td>
             </tr>
           `).join('');
         }
@@ -398,13 +891,18 @@ if(typeof refreshPaperDesk==='function'){await refreshPaperDesk();}
           const tbody = document.getElementById('strat-rows');
           tbody.innerHTML = sData.strategies.map(st => {
             const rr = st.bucket === 'OPTIONS' ? '-30% SL / +60% TGT' : '1:2 – 1:7';
-            return `<tr><td>${st.id}</td><td>${st.bucket}</td><td>${rr}</td></tr>`;
+            return `<tr><td>${esc(st.id)}</td><td>${esc(st.bucket)}</td><td>${rr}</td></tr>`;
           }).join('');
         }
         document.getElementById('api-status').textContent =
           `Mode: ${sData.mode || 'PAPER_ONLY'} • Strategies: ${sData.count ?? 0} • Chain: ${cData.data_source || 'CSV'}`;
+        setConnectionIndicator('online', 'Connected', '');
       } catch (err) {
-        document.getElementById('api-status').textContent = 'Offline / Static preview mode (PAPER_ONLY)';
+        document.getElementById('api-status').textContent = 'Offline / Standalone mode (PAPER_ONLY)';
+        const hint = isNativeBundledContext()
+          ? `Backend unreachable at ${apiBase() || '(same origin)'}. Start uvicorn or set your LAN/Termux server URL.`
+          : '';
+        setConnectionIndicator('offline', 'Offline', hint);
       }
       runStrategyBuilder();
     }
@@ -437,14 +935,52 @@ if(typeof refreshPaperDesk==='function'){await refreshPaperDesk();}
       }
     }
 
-
     function syncConnectionUi() {
       const baseInput = document.getElementById('cfg-api-base');
+      const tokInput = document.getElementById('cfg-admin-token');
+      const remChk = document.getElementById('cfg-remember-token');
       const statusEl = document.getElementById('conn-status');
       let saved = '';
-      try { saved = (window.localStorage && localStorage.getItem('node709_api_base')) || ''; } catch (e) {}
+      let remembered = false;
+      try {
+        saved = (window.localStorage && localStorage.getItem('node709_api_base')) || '';
+        remembered = Boolean(window.localStorage && localStorage.getItem('node709_remember_token') === '1');
+      } catch (e) {}
+      const tok = loadStoredAdminToken();
       if (baseInput) baseInput.value = saved;
-      if (statusEl) statusEl.textContent = `Active API Base: ${apiBase() || '(same origin)'}`;
+      if (remChk) remChk.checked = remembered;
+      if (tokInput && tok) tokInput.value = tok;
+      if (statusEl) {
+        const tokState = tok ? (remembered ? 'token saved on device' : 'token active in session') : 'no token set';
+        statusEl.textContent = `Active API Base: ${apiBase() || '(same origin)'} • ${tokState}`;
+      }
+    }
+
+    function toggleTokenVisibility() {
+      const tokInput = document.getElementById('cfg-admin-token');
+      const btn = document.getElementById('btn-toggle-token');
+      if (!tokInput) return;
+      const show = tokInput.type === 'password';
+      tokInput.type = show ? 'text' : 'password';
+      if (btn) btn.textContent = show ? 'Hide Token' : 'Show Token';
+    }
+
+    function handleRememberTokenToggle() {
+      const tokInput = document.getElementById('cfg-admin-token');
+      const remChk = document.getElementById('cfg-remember-token');
+      const remember = Boolean(remChk && remChk.checked);
+      const val = (tokInput && tokInput.value ? tokInput.value.trim() : '') || loadStoredAdminToken();
+      persistAdminToken(val, remember);
+      syncConnectionUi();
+    }
+
+    function clearSavedToken() {
+      persistAdminToken('', false);
+      const tokInput = document.getElementById('cfg-admin-token');
+      const remChk = document.getElementById('cfg-remember-token');
+      if (tokInput) tokInput.value = '';
+      if (remChk) remChk.checked = false;
+      syncConnectionUi();
     }
 
     function setTermuxLocalUrl() {
@@ -453,8 +989,14 @@ if(typeof refreshPaperDesk==='function'){await refreshPaperDesk();}
       saveAndTestConnection();
     }
 
+    function setEmulatorHostUrl() {
+      const baseInput = document.getElementById('cfg-api-base');
+      if (baseInput) baseInput.value = 'http://10.0.2.2:8000';
+      saveAndTestConnection();
+    }
+
     function clearSavedApiBase() {
-      try { if (window.localStorage) localStorage.removeItem('node709_api_base'); } catch (e) {}
+      try { if (window.localStorage && localStorage.removeItem) localStorage.removeItem('node709_api_base'); } catch (e) {}
       const baseInput = document.getElementById('cfg-api-base');
       if (baseInput) baseInput.value = '';
       syncConnectionUi();
@@ -464,60 +1006,80 @@ if(typeof refreshPaperDesk==='function'){await refreshPaperDesk();}
     async function saveAndTestConnection() {
       const baseInput = document.getElementById('cfg-api-base');
       const tokInput = document.getElementById('cfg-admin-token');
+      const remChk = document.getElementById('cfg-remember-token');
       const statusEl = document.getElementById('conn-status');
-      const rawUrl = baseInput ? baseInput.value.trim().replace(/\/+$/, '') : '';
+      const rawUrl = baseInput && baseInput.value ? baseInput.value.trim().replace(/\/+$/, '') : '';
       try {
         if (window.localStorage) {
           if (rawUrl) localStorage.setItem('node709_api_base', rawUrl);
-          else localStorage.removeItem('node709_api_base');
+          else if (localStorage.removeItem) localStorage.removeItem('node709_api_base');
         }
       } catch (e) {}
-      if (tokInput && tokInput.value.trim()) {
-        window.__adminToken = tokInput.value.trim();
+      const remember = Boolean(remChk && remChk.checked);
+      if (tokInput && tokInput.value && tokInput.value.trim()) {
+        persistAdminToken(tokInput.value.trim(), remember);
+      } else if (!remember) {
+        persistAdminToken(window.__adminToken || '', false);
       }
       if (statusEl) statusEl.textContent = `Testing ${apiBase() || '(same origin)'}...`;
       try {
         const res = await apiFetch('/api/v5/strategies');
         if (!res.ok) {
           if (statusEl) statusEl.textContent = `Server responded HTTP ${res.status} (${apiBase() || 'same origin'})`;
+          setConnectionIndicator('offline', `HTTP ${res.status}`, `Server at ${apiBase() || 'same origin'} returned HTTP ${res.status}.`);
           return;
         }
         const data = await res.json();
         if (statusEl) statusEl.textContent = `Connected • ${data.mode || 'PAPER_ONLY'} • ${data.count ?? 0} strategies (${apiBase() || 'same origin'})`;
+        setConnectionIndicator('online', 'Connected', '');
         await refreshPaperDesk();
       } catch (err) {
         if (statusEl) statusEl.textContent = `Unreachable: ${apiBase() || '(same origin)'} — start uvicorn or check URL/CORS`;
+        setConnectionIndicator('offline', 'Offline', `Cannot reach ${apiBase() || '(same origin)'}. Check server URL, Wi-Fi/LAN, or CORS.`);
       }
     }
 
     syncConnectionUi();
     refreshPaperDesk();
   </script>
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
-}
-</script>
-<section id="live-screener-panel"><h3>Live Screener &amp; Movers (PAPER_ONLY)</h3>
-<div class="scr-btns">
-<button type="button" onclick="runScr('/api/v7/screener/pipeline')">Pipeline</button>
-<button type="button" onclick="runScr('/api/v7/screener/bullish-3-to-6')">Bullish 3-6%</button>
-<button type="button" onclick="runScr('/api/v7/screener/bearish-3-to-6')">Bearish 3-6%</button>
-<button type="button" onclick="runScr('/api/v7/screener/alpha')">Alpha</button>
-<button type="button" onclick="runScr('/api/v5/scanner/movers-3-to-6')">Movers 3-6%</button>
-</div>
-<div id="scr-summary" style="font-size:12px;color:#94a3b8;margin-bottom:6px">Tap a button to load live output.</div>
-<pre id="scr-out">No scan loaded yet.</pre></section>
-<script id="screener-patch-js">
-if(window.Capacitor||location.protocol==='capacitor:'||location.hostname==='localhost')document.body.classList.add('cap-native');
-async function runScr(path){
-const sum=document.getElementById('scr-summary'),out=document.getElementById('scr-out');
-sum.textContent='Loading '+path+'...';
-try{const r=await apiFetch(path),d=await r.json().catch(()=>({}));
-if(!r.ok){sum.textContent=`HTTP ${r.status}: ${d.detail||'Check token'}`;out.textContent=JSON.stringify(d,null,2);return;}
-const sc=d.scanned??d.count??'-',b=Array.isArray(d.bullish)?d.bullish.length:(Array.isArray(d.band_candidates)?d.band_candidates.length:0),a=Array.isArray(d.bearish)?d.bearish.length:(Array.isArray(d.alpha_candidates)?d.alpha_candidates.length:0);
-sum.textContent=`${path} • HTTP 200 • scanned=${sc} • set1=${b} • set2=${a}`+(sc===0||(b===0&&a===0)?' (empty/market closed)':'');
-out.textContent=JSON.stringify(d,null,2).slice(0,4000);
-}catch(e){sum.textContent='Err: '+(e.message||e);out.textContent='';}}
-</script></body>
+  <script>
+    // Only register the PWA service worker on regular web origins; inside Capacitor bundled
+    // WebViews assets are already local, and a cached SW shell can mask APK updates.
+    if ('serviceWorker' in navigator) {
+      const inCapBundle = Boolean(window.Capacitor) || location.protocol === 'capacitor:' || location.protocol === 'file:';
+      if (inCapBundle) {
+        if (navigator.serviceWorker.getRegistrations) {
+          navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(() => {});
+        }
+      } else {
+        window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+      }
+    }
+  </script>
+  <script id="screener-patch-js">
+    if (window.Capacitor || location.protocol === 'capacitor:' || location.protocol === 'file:') {
+      document.body.classList.add('cap-native');
+    }
+    async function runScr(path) {
+      const sum = document.getElementById('scr-summary'), out = document.getElementById('scr-out');
+      sum.textContent = 'Loading ' + path + '...';
+      try {
+        const r = await apiFetch(path), d = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          sum.textContent = `HTTP ${r.status}: ${d.detail || 'Check token'}`;
+          out.textContent = JSON.stringify(d, null, 2);
+          return;
+        }
+        const sc = d.scanned ?? d.count ?? '-';
+        const b = Array.isArray(d.bullish) ? d.bullish.length : (Array.isArray(d.band_candidates) ? d.band_candidates.length : 0);
+        const a = Array.isArray(d.bearish) ? d.bearish.length : (Array.isArray(d.alpha_candidates) ? d.alpha_candidates.length : 0);
+        sum.textContent = `${path} • HTTP 200 • scanned=${sc} • set1=${b} • set2=${a}` + (sc === 0 || (b === 0 && a === 0) ? ' (empty/market closed)' : '');
+        out.textContent = JSON.stringify(d, null, 2).slice(0, 4000);
+      } catch (e) {
+        sum.textContent = 'Err: ' + (e.message || e);
+        out.textContent = '';
+      }
+    }
+  </script>
+</body>
 </html>
