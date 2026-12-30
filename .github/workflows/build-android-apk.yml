@@ -7,6 +7,14 @@ on:
         description: 'Leave blank to bundle the dashboard (standalone). Set to load the dashboard from that URL instead.'
         required: false
         default: ''
+      build_mode:
+        description: 'APK build variant: debug (sideload-ready) or release (signed if ANDROID_KEYSTORE_* secrets are configured).'
+        required: false
+        default: 'debug'
+        type: choice
+        options:
+          - debug
+          - release
   push:
     paths:
       - 'android-apk/**'
@@ -30,13 +38,27 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Build Debug APK
+      - name: Build Android APK
         env:
           CAPACITOR_SERVER_URL: ${{ github.event.inputs.server_url || '' }}
-        run: npm install -D typescript@5 && ./build_apk.sh debug
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x build_apk.sh
+          ./build_apk.sh "${{ github.event.inputs.build_mode || 'debug' }}"
 
-      - name: Upload APK Artifact
+      - name: Upload Debug APK Artifact
+        if: ${{ (github.event.inputs.build_mode || 'debug') == 'debug' }}
         uses: actions/upload-artifact@v4
         with:
           name: nifty200-paper-v7.2.0-debug-apk
           path: android-apk/android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload Release APK Artifact
+        if: ${{ github.event.inputs.build_mode == 'release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: nifty200-paper-v7.2.0-release-apk
+          path: android-apk/dist/nifty200-paper-v7.2.0-release-*.apk

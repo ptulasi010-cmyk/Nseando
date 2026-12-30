@@ -39,3 +39,13 @@ Thumbs.db
 .gitconfig
 .bash_history
 storage/
+
+# Android APK build outputs & signing keystores (never commit private keys)
+android-apk/node_modules/
+android-apk/android/
+android-apk/dist/
+android-apk/keystore/
+*.jks
+*.keystore
+*.pass
+
